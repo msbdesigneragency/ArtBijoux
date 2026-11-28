@@ -39,8 +39,8 @@ const readFavorites = () => {
 const favoriteCount = () => readFavorites().length;
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
-function header(active = '', home = false) {
-  return `<header class="site-header ${home ? 'header-home' : ''}" id="site-header">
+function header(active = '', home = false, overlay = false) {
+  return `<header class="site-header ${home ? 'header-home' : ''} ${overlay ? 'header-overlay' : ''}" id="site-header">
     <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
     <nav class="nav-left" aria-label="Navigation principale">
       <a data-link href="/" class="nav-link ${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a>
@@ -110,7 +110,7 @@ function homePage() {
 
 function collectionsPage() {
   const lead = findProduct('bague-halo-rectangulaire');
-  return `${header('collections')}${heroBanner('/images/hero-collections.png','Nos collections.','','collections-hero')}<main><section class="category-discovery section-ivory"><div class="section-heading dark"><p class="eyebrow">Collections</p><i class="gold-rule"></i><h2>Des créations pour<br />chaque instant.</h2></div><div class="category-grid">${categories.map((c) => { const p=findProduct(c.product); return `<a data-link class="category-card" href="${hrefCategory(c.slug)}"><img src="${p?.velvetImage}" alt="${c.label} Art Bijoux" loading="lazy" /><span>${c.label}</span><i class="gold-rule"></i></a>`; }).join('')}</div></section><section class="collections-cta" style="--hero-image:url('${lead?.velvetImage}')"><div><h2>Découvrez toutes nos créations</h2><a data-link class="button button-outline" href="/joaillerie">Voir tous les bijoux</a></div></section></main>${footer()}`;
+  return `${header('collections',false,true)}${heroBanner('/images/hero-collections.png','Nos collections.','','collections-hero')}<main><section class="category-discovery section-ivory"><div class="section-heading dark"><p class="eyebrow">Collections</p><i class="gold-rule"></i><h2>Des créations pour<br />chaque instant.</h2></div><div class="category-grid">${categories.map((c) => { const p=findProduct(c.product); return `<a data-link class="category-card" href="${hrefCategory(c.slug)}"><img src="${p?.velvetImage}" alt="${c.label} Art Bijoux" loading="lazy" /><span>${c.label}</span><i class="gold-rule"></i></a>`; }).join('')}</div></section><section class="collections-cta" style="--hero-image:url('${lead?.velvetImage}')"><div><h2>Découvrez toutes nos créations</h2><a data-link class="button button-outline" href="/joaillerie">Voir tous les bijoux</a></div></section></main>${footer()}`;
 }
 
 function categoryBar(active) {
@@ -118,12 +118,14 @@ function categoryBar(active) {
 }
 
 function catalogPage(category = '') {
-  const items = category ? products.filter(p=>p.category===category) : products;
+  const query=new URLSearchParams(location.search).get('q')||'';
+  const normalizedQuery=query.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const items = (category ? products.filter(p=>p.category===category) : products).filter(p=>!normalizedQuery||`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(normalizedQuery));
   const label = category ? (categories.find(c=>c.slug===category)?.label || 'Joaillerie') : 'Joaillerie';
   let ordered = [...items];
   if(catalogSort==='az') ordered.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   if(catalogSort==='za') ordered.sort((a,b)=>b.name.localeCompare(a.name,'fr'));
-  return `${header('joaillerie')}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i)).join('')}</div></div></main>${footer()}`;
+  return `${header('joaillerie',false,true)}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i)).join('')}</div></div></main>${footer()}`;
 }
 
 function productPage(slug) {
@@ -134,7 +136,7 @@ function productPage(slug) {
 }
 
 function simplePage(title, eyebrow, body, active = '') {
-  return `${header(active)}${heroBanner('/images/hero-collections.png',title,eyebrow,'simple-hero')}<main class="editorial-page section-ivory">${body}</main>${footer()}`;
+  return `${header(active,false,true)}${heroBanner('/images/hero-collections.png',title,eyebrow,'simple-hero')}<main class="editorial-page section-ivory">${body}</main>${footer()}`;
 }
 
 function maisonPage(){
@@ -205,7 +207,7 @@ function cleanupCarousel(){
 }
 
 function updateOverlays(){
-  overlayRoot.innerHTML=`<div class="overlay-backdrop" data-action="close-overlays" hidden></div><section class="search-panel" role="dialog" aria-modal="true" aria-label="Recherche" hidden><div class="overlay-heading"><p class="eyebrow dark">Recherche</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><div class="search-input-wrap">${icon('search')}<input id="site-search" type="search" placeholder="Rechercher une création…" autocomplete="off" /></div><div class="search-results" id="search-results"></div></section><aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtrer les créations" hidden><div class="overlay-heading"><p class="eyebrow dark">Filtrer</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><p class="filter-title">Catégories</p><div class="filter-options">${categories.map(c=>`<button data-action="filter-category" data-category="${c.slug}" class="filter-option ${selectedFilter===c.slug?'chosen':''}">${c.label}<span>${products.filter(p=>p.category===c.slug).length}</span></button>`).join('')}</div><button class="filter-reset" data-action="filter-reset">Réinitialiser les filtres</button><button class="button button-dark-outline filter-apply" data-action="filter-apply">Afficher les créations</button></aside>`;
+  overlayRoot.innerHTML=`<div class="overlay-backdrop" data-action="close-overlays" hidden></div><section class="search-panel" role="dialog" aria-modal="true" aria-label="Recherche" hidden><div class="overlay-heading"><p class="eyebrow dark">Recherche</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><div class="search-input-wrap">${icon('search')}<input id="site-search" type="search" placeholder="Rechercher un bijou..." autocomplete="off" /></div><p class="search-results-label">Résultats</p><div class="search-results" id="search-results"></div><button class="button button-dark-outline search-all" data-action="search-all" hidden>Voir tous les résultats</button></section><aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtrer les créations" hidden><div class="overlay-heading"><p class="eyebrow dark">Filtrer</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><p class="filter-title">Catégories</p><div class="filter-options">${categories.map(c=>`<button data-action="filter-category" data-category="${c.slug}" class="filter-option ${selectedFilter===c.slug?'chosen':''}">${c.label}<span>${products.filter(p=>p.category===c.slug).length}</span></button>`).join('')}</div><button class="filter-reset" data-action="filter-reset">Réinitialiser les filtres</button><button class="button button-dark-outline filter-apply" data-action="filter-apply">Afficher les créations</button></aside>`;
 }
 
 function openOverlay(kind){
@@ -297,6 +299,7 @@ document.addEventListener('click',(event)=>{
   if(!button)return;
   const action=button.dataset.action;
   if(action==='search'){openOverlay('search');return;}
+  if(action==='search-all'){const value=overlayRoot.querySelector('#site-search')?.value.trim();if(value){history.pushState({},'',`/joaillerie?q=${encodeURIComponent(value)}`);closeOverlay();render();}return;}
   if(action==='filter'){selectedFilter='';openOverlay('filter');return;}
   if(action==='close-overlays'){closeOverlay();return;}
   if(action==='menu'){const drawer=document.querySelector('#mobile-drawer');if(drawer)drawer.hidden=!drawer.hidden;return;}
@@ -319,10 +322,14 @@ document.addEventListener('change',(event)=>{
 
 document.addEventListener('input',(event)=>{
   if(event.target.id!=='site-search')return;
-  searchQuery=event.target.value.trim().toLocaleLowerCase('fr');
+  searchQuery=event.target.value.trim();
+  const normalize=(value)=>value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const query=normalize(searchQuery);
   const box=overlayRoot.querySelector('#search-results');
-  const found=searchQuery?products.filter(p=>`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`.toLocaleLowerCase('fr').includes(searchQuery)).slice(0,7):[];
-  box.innerHTML=searchQuery?(found.length?found.map(p=>`<a data-link href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span>${escapeHtml(p.name)}<small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small></span>${icon('arrow')}</a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
+  const found=query?products.filter(p=>normalize(`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`).includes(query)).slice(0,7):[];
+  const showAll=overlayRoot.querySelector('.search-all');
+  if(showAll)showAll.hidden=!query;
+  box.innerHTML=query?(found.length?found.map(p=>`<a data-link class="search-result" href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span class="search-result-info"><span class="search-result-name">${escapeHtml(p.name)}</span><small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small><small class="search-result-price">Prix sur demande</small></span><span class="result-chevron" aria-hidden="true">${icon('right')}</span></a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche. Essayez un autre terme.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
 });
 
 document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeOverlay();});
