@@ -79,11 +79,12 @@ function productCard(p, index = 0, options = {}) {
   const saved = readFavorites().includes(p.id);
   const image = options.image === 'velvet' ? p.velvetImage : p.whiteImage;
   const imageAlt = options.image === 'velvet' ? `${p.name} sur velours bleu nuit` : `${p.name} sur fond blanc`;
-  return `<article class="product-card" data-product="${p.id}" style="--card-index:${index}">
-    <a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
-      <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="${options.eager ? 'eager' : 'lazy'}" width="1200" height="1200" />
-    </a>
-    ${options.showFavorite === false ? '' : `<button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`}
+  const imageLink = `<a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
+      <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="${options.eager ? 'eager' : 'lazy'}" />
+    </a>`;
+  const favorite = options.showFavorite === false ? '' : `<button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`;
+  return `<article class="product-card ${options.catalog ? 'catalog-product-card' : ''}" data-product="${p.id}" style="--card-index:${index}">
+    ${options.catalog ? `<div class="catalog-image-wrap">${imageLink}${favorite}</div>` : `${imageLink}${favorite}`}
     <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span>${options.showPrice === false ? '' : '<span class="product-price">Prix sur demande</span>'}</a>
   </article>`;
 }
@@ -125,7 +126,7 @@ function catalogPage(category = '') {
   let ordered = [...items];
   if(catalogSort==='az') ordered.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   if(catalogSort==='za') ordered.sort((a,b)=>b.name.localeCompare(a.name,'fr'));
-  return `${header('joaillerie',false,true)}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i)).join('')}</div></div></main>${footer()}`;
+  return `${header('joaillerie',false,true)}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i,{catalog:true})).join('')}</div></div></main>${footer()}`;
 }
 
 function productPage(slug) {
