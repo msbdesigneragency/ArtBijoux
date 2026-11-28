@@ -181,6 +181,22 @@
 @media (max-width: 760px) {
   .catalog-page .catalog-shell { min-width: 0; }
 
+  .catalog-page .catalog-toolbar {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .catalog-page .catalog-toolbar > p {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .catalog-page .toolbar-actions {
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .catalog-page .breadcrumbs {
     color: #555;
     font-size: 13px;
