@@ -4,7 +4,7 @@
 
 @media (min-width: 901px) {
   .site-header {
-    height: clamp(88px, 7.8vw, 112px);
+    height: clamp(88px, 7.8vw, 116px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     padding: 0 clamp(18px, 4.5vw, 80px);
@@ -39,11 +39,15 @@
     position: relative;
     left: auto;
     transform: none;
-    width: clamp(100px, 8.25vw, 132px);
+    width: clamp(112px, 11.1vw, 176px);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     justify-self: center;
   }
 
-  .brand-mark img { max-height: 94px; }
+  .brand-mark img { max-height: 100%; }
   .nav-right .icon-button { width: 42px; height: 42px; }
   .nav-right .icon-button svg { width: 23px; height: 23px; }
   .nav-link.active:after { bottom: -2px; }
