@@ -12,6 +12,8 @@ let carouselPaused = window.matchMedia('(prefers-reduced-motion: reduce)').match
 let carouselHoverPaused = false;
 let carouselAbortController = null;
 let carouselResizeObserver = null;
+let carouselAnimating = false;
+let carouselQueue = [];
 
 const icon = (kind) => {
   const paths = {
@@ -198,6 +200,8 @@ function cleanupCarousel(){
   carouselResizeObserver?.disconnect();
   carouselResizeObserver=null;
   carouselHoverPaused=false;
+  carouselAnimating=false;
+  carouselQueue=[];
 }
 
 function updateOverlays(){
@@ -227,6 +231,8 @@ function attachCarousel(){
   const cloneCount=3;
   const originalCount=track.children.length-cloneCount*2;
   carouselIndex=cloneCount;
+  carouselAnimating=false;
+  carouselQueue=[];
   const move=(animate=true)=>{
     if(!track.children[0]||originalCount<1) return;
     if(!animate) track.style.transition='none';
@@ -242,12 +248,20 @@ function attachCarousel(){
     if(event.target!==track||event.propertyName!=='transform')return;
     if(carouselIndex>=originalCount+cloneCount)normalize(carouselIndex-originalCount);
     else if(carouselIndex<cloneCount)normalize(carouselIndex+originalCount);
+    carouselAnimating=false;
+    if(carouselQueue.length)requestAnimationFrame(()=>nudge(carouselQueue.shift()));
   },{signal});
   const nudge=(delta)=>{
-    let next=carouselIndex+delta;
-    if(next<cloneCount){carouselIndex+=originalCount;move(false);}
-    else if(next>=originalCount+cloneCount){carouselIndex-=originalCount;move(false);}
+    if(carouselAnimating){carouselQueue.push(delta);return;}
     carouselIndex+=delta;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      move(false);
+      if(carouselIndex>=originalCount+cloneCount)normalize(carouselIndex-originalCount);
+      else if(carouselIndex<cloneCount)normalize(carouselIndex+originalCount);
+      if(carouselQueue.length)requestAnimationFrame(()=>nudge(carouselQueue.shift()));
+      return;
+    }
+    carouselAnimating=true;
     move(true);
   };
   root.querySelector('[data-action="carousel-prev"]')?.addEventListener('click',()=>nudge(-1),{signal});
@@ -263,7 +277,14 @@ function attachCarousel(){
   root.addEventListener('touchstart',(event)=>{touchStartX=event.changedTouches[0].clientX;},{passive:true,signal});
   root.addEventListener('touchend',(event)=>{const dx=event.changedTouches[0].clientX-touchStartX;if(Math.abs(dx)>38){event.preventDefault();nudge(dx<0?1:-1);}},{passive:false,signal});
   carouselResizeObserver?.disconnect();
-  carouselResizeObserver=new ResizeObserver(()=>move(false));
+  carouselResizeObserver=new ResizeObserver(()=>{
+    const resumeQueue=carouselAnimating;
+    carouselAnimating=false;
+    if(carouselIndex>=originalCount+cloneCount)carouselIndex-=originalCount;
+    else if(carouselIndex<cloneCount)carouselIndex+=originalCount;
+    move(false);
+    if(resumeQueue&&carouselQueue.length)requestAnimationFrame(()=>nudge(carouselQueue.shift()));
+  });
   carouselResizeObserver.observe(root);
   carouselResizeObserver.observe(track.children[cloneCount]);
   carouselTimer=setInterval(()=>{if(!carouselPaused&&!carouselHoverPaused)nudge(1);},4000);
