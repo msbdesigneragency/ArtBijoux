@@ -6,6 +6,7 @@ const favoriteKey = 'art-bijoux-favorites-v1';
 let catalogSort = 'newest';
 let selectedFilter = '';
 let searchQuery = '';
+let overlayScrollY = 0;
 let carouselTimer;
 let carouselIndex = 3;
 let carouselPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,7 +83,7 @@ function productCard(p, index = 0, options = {}) {
   const imageLink = `<a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
       <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="${options.eager ? 'eager' : 'lazy'}" />
     </a>`;
-  const favorite = options.showFavorite === false ? '' : `<button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`;
+  const favorite = options.showFavorite === false ? '' : `<button type="button" class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`;
   return `<article class="product-card ${options.catalog ? 'catalog-product-card' : ''}" data-product="${p.id}" style="--card-index:${index}">
     ${options.catalog ? `<div class="catalog-image-wrap">${imageLink}${favorite}</div>` : `${imageLink}${favorite}`}
     <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span>${options.showPrice === false ? '' : '<span class="product-price">Prix sur demande</span>'}</a>
@@ -133,7 +134,7 @@ function productPage(slug) {
   const p=findProduct(slug);
   if(!p) return notFoundPage();
   const related=products.filter(x=>x.category===p.category && x.id!==p.id).slice(0,4);
-  return `${header('joaillerie')}<main class="product-detail"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span><a data-link href="/joaillerie">Joaillerie</a><span>/</span>${escapeHtml(p.name)}</p><div class="detail-grid"><div class="detail-gallery"><img class="detail-main-image" src="${p.whiteImage}" alt="${escapeHtml(p.name)} — vue catalogue" fetchpriority="high" /><img class="detail-second-image" src="${p.velvetImage}" alt="${escapeHtml(p.name)} — présentation sur velours" loading="lazy" /></div><div class="detail-copy"><p class="eyebrow dark">${categories.find(c=>c.slug===p.category)?.label || 'Joaillerie'}</p><h1>${escapeHtml(p.name)}</h1><p class="detail-price">Prix sur demande</p><i class="gold-rule"></i><p>${escapeHtml(p.description)}</p><p class="detail-note">Les informations de matière, de dimensions et de disponibilité sont à confirmer auprès de la boutique.</p><a data-link href="/contact" class="button button-dark-outline">Demander des informations</a><button class="save-detail" data-action="favorite" data-id="${p.id}">${icon('heart')} Ajouter aux favoris</button><a data-link class="text-link" href="${hrefCategory(p.category)}">Voir la collection ${categories.find(c=>c.slug===p.category)?.label}</a></div></div>${related.length?`<section class="related-products"><div class="section-heading dark"><p class="eyebrow">À découvrir également</p><h2>Dans la même collection</h2></div><div class="product-grid">${related.map((x,i)=>productCard(x,i)).join('')}</div></section>`:''}</main>${footer()}`;
+  return `${header('joaillerie')}<main class="product-detail"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span><a data-link href="/joaillerie">Joaillerie</a><span>/</span>${escapeHtml(p.name)}</p><div class="detail-grid"><div class="detail-gallery"><img class="detail-main-image" src="${p.whiteImage}" alt="${escapeHtml(p.name)} — vue catalogue" fetchpriority="high" /><img class="detail-second-image" src="${p.velvetImage}" alt="${escapeHtml(p.name)} — présentation sur velours" loading="lazy" /></div><div class="detail-copy"><p class="eyebrow dark">${categories.find(c=>c.slug===p.category)?.label || 'Joaillerie'}</p><h1>${escapeHtml(p.name)}</h1><p class="detail-price">Prix sur demande</p><i class="gold-rule"></i><p>${escapeHtml(p.description)}</p><p class="detail-note">Les informations de matière, de dimensions et de disponibilité sont à confirmer auprès de la boutique.</p><a data-link href="/contact" class="button button-dark-outline">Demander des informations</a><button type="button" class="save-detail" data-action="favorite" data-id="${p.id}" aria-pressed="${readFavorites().includes(p.id)}">${icon('heart')} ${readFavorites().includes(p.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}</button><a data-link class="text-link" href="${hrefCategory(p.category)}">Voir la collection ${categories.find(c=>c.slug===p.category)?.label}</a></div></div>${related.length?`<section class="related-products"><div class="section-heading dark"><p class="eyebrow">À découvrir également</p><h2>Dans la même collection</h2></div><div class="product-grid">${related.map((x,i)=>productCard(x,i)).join('')}</div></section>`:''}</main>${footer()}`;
 }
 
 function simplePage(title, eyebrow, body, active = '') {
@@ -214,7 +215,13 @@ function updateOverlays(){
 function openOverlay(kind){
   const backdrop=overlayRoot.querySelector('.overlay-backdrop');
   const panel=overlayRoot.querySelector(kind==='search'?'.search-panel':'.filter-drawer');
-  backdrop.hidden=false; panel.hidden=false; document.body.classList.add('overlay-open');
+  if(!document.body.classList.contains('overlay-open')){
+    overlayScrollY=window.scrollY;
+    document.body.style.setProperty('--overlay-scroll-offset',`-${overlayScrollY}px`);
+    document.documentElement.classList.add('overlay-open');
+    document.body.classList.add('overlay-open');
+  }
+  backdrop.hidden=false; panel.hidden=false;
   if(kind==='search'){
     const field=overlayRoot.querySelector('#site-search');
     if(field)field.placeholder=window.matchMedia('(min-width: 901px)').matches?'Rechercher un bijou...':'Rechercher une création…';
@@ -222,8 +229,27 @@ function openOverlay(kind){
   }
 }
 function closeOverlay(){
+  const wasOpen=document.body.classList.contains('overlay-open');
   overlayRoot.querySelectorAll('.overlay-backdrop,.search-panel,.filter-drawer').forEach(el=>el.hidden=true);
+  document.documentElement.classList.remove('overlay-open');
   document.body.classList.remove('overlay-open');
+  document.body.style.removeProperty('--overlay-scroll-offset');
+  if(wasOpen)window.scrollTo({top:overlayScrollY,behavior:'instant'});
+}
+
+function updateFavoriteState(id, saved){
+  document.querySelectorAll(`[data-action="favorite"][data-id="${CSS.escape(id)}"]`).forEach(button=>{
+    const isDetail=button.classList.contains('save-detail');
+    button.setAttribute('aria-pressed',String(saved));
+    if(isDetail){
+      button.classList.toggle('is-saved',saved);
+      button.innerHTML=`${icon('heart')} ${saved?'Retirer des favoris':'Ajouter aux favoris'}`;
+    }else{
+      button.classList.toggle('is-saved',saved);
+      button.setAttribute('aria-label',`${saved?'Retirer des':'Ajouter aux'} favoris`);
+    }
+  });
+  document.querySelectorAll('.favorite-count').forEach(count=>{count.textContent=String(readFavorites().length);});
 }
 
 function attachCarousel(){
@@ -312,8 +338,14 @@ document.addEventListener('click',(event)=>{
     const set=new Set(readFavorites());const id=button.dataset.id;
     if(set.has(id))set.delete(id);else set.add(id);
     localStorage.setItem(favoriteKey,JSON.stringify([...set]));
-    const path=location.pathname;render();
-    if(path==='/favoris')render();
+    updateFavoriteState(id,set.has(id));
+    if(location.pathname==='/favoris'&&!set.has(id)){
+      button.closest('.product-card')?.remove();
+      if(!document.querySelector('.favorites-page .product-card')){
+        const heading=document.querySelector('.favorites-page .section-heading');
+        heading?.insertAdjacentHTML('afterend','<div class="empty-state"><p>Votre sélection est encore vide.</p><a data-link class="button button-dark-outline" href="/joaillerie">Découvrir les créations</a></div>');
+      }
+    }
     return;
   }
   if(action==='filter-category'){selectedFilter=selectedFilter===button.dataset.category?'':button.dataset.category;updateOverlays();openOverlay('filter');return;}

@@ -147,7 +147,6 @@
   .filter-drawer { overflow-y: auto; }
   .filter-drawer .filter-title { margin-top: 28px; }
 
-  body.overlay-open { overflow: hidden; }
 }
 
 @keyframes desktop-drawer-in {
