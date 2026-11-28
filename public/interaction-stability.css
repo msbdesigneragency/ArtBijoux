@@ -2,10 +2,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-@media (max-width: 760px) {
-  html { scrollbar-gutter: auto; }
-}
-
 body.overlay-open {
   position: fixed;
   inset-inline: 0;
