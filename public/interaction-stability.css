@@ -23,28 +23,6 @@ body.overlay-open {
 .save-detail.is-saved { color: #b58a28; }
 .save-detail.is-saved svg { fill: #b58a28; }
 
-/* Keep the shared brand mark fully inside the header, including on product routes. */
-@media (min-width: 901px) {
-  .site-header:not(.header-home):not(.header-overlay) {
-    height: 116px;
-    min-height: 116px;
-    background: var(--navy);
-  }
-
-  .site-header:not(.header-home):not(.header-overlay) .brand-mark {
-    width: 116px;
-    height: 116px;
-    overflow: hidden;
-  }
-
-  .site-header:not(.header-home):not(.header-overlay) .brand-mark img {
-    width: 120px;
-    height: 120px;
-    max-height: 120px;
-    object-fit: contain;
-  }
-}
-
 @media (min-width: 761px) and (max-width: 900px) {
   .brand-mark {
     width: 64px;
