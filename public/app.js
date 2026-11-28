@@ -1,0 +1,277 @@
+const products = window.ART_PRODUCTS;
+const categories = window.ART_CATEGORIES;
+const app = document.querySelector('#app');
+const overlayRoot = document.querySelector('#overlay-root');
+const favoriteKey = 'art-bijoux-favorites-v1';
+let catalogSort = 'newest';
+let selectedFilter = '';
+let searchQuery = '';
+let carouselTimer;
+let carouselIndex = 3;
+let carouselPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const icon = (kind) => {
+  const paths = {
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
+    heart: '<path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.6 4.6 0 0 1 12 6.1a4.6 4.6 0 0 1 8.8 2.7Z"/>',
+    menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    close: '<path d="m5 5 14 14M19 5 5 19"/>',
+    arrow: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    filter: '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>',
+    pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'
+  };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${paths[kind] || ''}</svg>`;
+};
+
+const hrefCategory = (slug) => `/joaillerie/${slug}`;
+const productUrl = (p) => `/produit/${p.slug}`;
+const findProduct = (slug) => products.find((p) => p.slug === slug);
+const readFavorites = () => {
+  try { return JSON.parse(localStorage.getItem(favoriteKey) || '[]'); } catch { return []; }
+};
+const favoriteCount = () => readFavorites().length;
+const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+function header(active = '', home = false) {
+  return `<header class="site-header ${home ? 'header-home' : ''}" id="site-header">
+    <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
+    <nav class="nav-left" aria-label="Navigation principale">
+      <a data-link href="/collections" class="nav-link ${active === 'collections' ? 'active' : ''}">Collections</a>
+      <div class="nav-dropdown"><a data-link href="/joaillerie" class="nav-link ${active === 'joaillerie' ? 'active' : ''}">Joaillerie</a>
+        <div class="dropdown-panel">${categories.map((c) => `<a data-link href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}</div>
+      </div>
+      <a data-link href="/la-maison" class="nav-link ${active === 'maison' ? 'active' : ''}">La Maison</a>
+    </nav>
+    <a data-link href="/" class="brand-mark" aria-label="Art Bijoux, accueil"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a>
+    <nav class="nav-right" aria-label="Liens rapides">
+      <a data-link href="/boutique" class="nav-link ${active === 'boutique' ? 'active' : ''}">Boutique</a>
+      <button class="icon-button" data-action="search" aria-label="Rechercher">${icon('search')}</button>
+      <a data-link href="/favoris" class="icon-button favorite-nav" aria-label="Favoris">${icon('heart')}<span class="favorite-count">${favoriteCount()}</span></a>
+    </nav>
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a>
+      ${categories.map((c) => `<a data-link href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}
+      <a data-link href="/la-maison">La Maison</a><a data-link href="/boutique">Boutique</a><a data-link href="/sur-mesure">Sur mesure</a><a data-link href="/contact">Contact</a>
+    </div>
+  </header>`;
+}
+
+function footer() {
+  return `<footer class="site-footer">
+    <div class="footer-column"><a data-link href="/collections">Collections</a><a data-link href="/la-maison">La Maison</a><a data-link href="/la-maison">Savoir-faire</a></div>
+    <div class="footer-center"><a data-link href="/" class="footer-logo"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a><div class="social-links"><a href="https://instagram.com" aria-label="Instagram">◎</a><a href="https://facebook.com" aria-label="Facebook">f</a><a href="https://tiktok.com" aria-label="TikTok">♪</a><a href="https://youtube.com" aria-label="YouTube">▶</a></div></div>
+    <div class="footer-column"><a data-link href="/sur-mesure">Sur mesure</a><a data-link href="/boutique">Boutique</a><a data-link href="/contact">Contact</a></div>
+    <div class="footer-legal"><span>© Art Bijoux</span><a data-link href="/confidentialite">Confidentialité</a></div>
+  </footer>`;
+}
+
+function productCard(p, index = 0) {
+  const saved = readFavorites().includes(p.id);
+  return `<article class="product-card" data-product="${p.id}" style="--card-index:${index}">
+    <a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
+      <img class="product-image" src="${p.whiteImage}" alt="${escapeHtml(p.name)} sur fond blanc" loading="lazy" width="1200" height="1200" />
+    </a>
+    <button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>
+    <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span><span class="product-price">Prix sur demande</span></a>
+  </article>`;
+}
+
+function heroBanner(image, title, subtitle = '', className = '') {
+  return `<section class="page-hero ${className}" style="--hero-image:url('${image}')"><div class="page-hero-shade"></div><div class="page-hero-copy"><p class="eyebrow">Art Bijoux · Casablanca</p><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}<i class="gold-rule"></i></div></section>`;
+}
+
+function homePage() {
+  const selected = [findProduct('parure-fil-dor'), findProduct('bague-halo-rectangulaire'), findProduct('bracelet-clou')].filter(Boolean);
+  const collectionProducts = ['bague-halo-rectangulaire','bracelet-clou','pendentif-medaille','creoles-cannelees','parure-fil-dor'].map(findProduct).filter(Boolean);
+  return `${header('', true)}<main>
+    <section class="home-hero" style="--hero-image:url('/images/hero-home.png')">
+      <div class="hero-wash"></div><div class="hero-copy"><p class="eyebrow">Joaillerie à Casablanca · Depuis 1990</p><h1>Le précieux,<br />autrement.</h1><a data-link class="button button-outline" href="/collections">Découvrir les collections</a></div>
+      <a data-link class="hero-secondary" href="/joaillerie">La sélection Art Bijoux ${icon('arrow')}</a>
+    </section>
+    <section class="intro-section section-ivory"><div class="intro-copy"><p class="eyebrow dark">Art Bijoux <span class="eyebrow-line"></span></p><h2>Des pièces qui traversent le temps.</h2><p>Haute joaillerie, savoir-faire d’exception et beauté intemporelle. Des créations pensées pour aujourd’hui, imaginées pour toujours.</p><i class="gold-rule"></i></div><div class="intro-images"><a data-link href="/joaillerie"><img src="${selected[2]?.velvetImage}" alt="Bracelet Art Bijoux sur velours bleu" loading="lazy" /></a><a data-link href="/joaillerie"><img src="${selected[1]?.velvetImage}" alt="Bague Art Bijoux sur velours bleu" loading="lazy" /></a></div></section>
+    <section class="home-collections section-navy"><div class="section-heading light"><p class="eyebrow">Nos collections</p><i class="gold-rule"></i></div><div class="collection-row">${collectionProducts.map((p) => `<a data-link class="collection-tile" href="${hrefCategory(p.category)}"><img src="${p.velvetImage}" alt="${escapeHtml(p.name)}" loading="lazy" /><span>${categories.find((c)=>c.slug===p.category)?.label || 'Parures'}</span><i class="gold-rule"></i></a>`).join('')}</div></section>
+    <section class="selection-section section-ivory"><div class="section-heading dark"><p class="eyebrow">Sélection Art Bijoux</p><i class="gold-rule"></i><h2>Nos créations emblématiques.</h2></div><div class="carousel" id="home-carousel" data-carousel><div class="carousel-window"><div class="carousel-track">${[...selected.slice(-3), ...selected, ...selected.slice(0,3)].map((p,i)=>productCard(p,i)).join('')}</div></div><div class="carousel-controls"><button class="icon-button" data-action="carousel-prev" aria-label="Créations précédentes">${icon('left')}</button><button class="carousel-pause" data-action="carousel-pause" aria-label="Mettre le carrousel en pause">Pause</button><button class="icon-button" data-action="carousel-next" aria-label="Créations suivantes">${icon('right')}</button></div></div><a data-link href="/joaillerie" class="button button-dark-outline">Voir toutes les créations</a></section>
+    <section class="campaign-section" style="--hero-image:url('/images/hero-collections.png')"><div class="campaign-overlay"></div><div class="campaign-copy"><p class="eyebrow">Campagne</p><i class="gold-rule"></i><h2>L’art du<br />rayonnement.</h2><p>Une vision de la joaillerie où l’élégance révèle la personnalité, avec justesse et singularité.</p></div></section>
+    <section class="heritage-section section-ivory"><div><h2>Depuis 1990.</h2><p>Une maison marocaine de haute joaillerie, portée par la passion du beau et l’attention au détail.</p></div><div class="heritage-store"><p class="eyebrow dark">Notre boutique</p><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><a data-link href="/boutique" class="text-link">Découvrir la boutique ${icon('arrow')}</a></div></section>
+    <section class="custom-cta"><p class="eyebrow">Une création à votre mesure</p><h2>Imaginée pour vous.</h2><a data-link class="button button-outline" href="/sur-mesure">Découvrir le sur-mesure</a></section>
+  </main>${footer()}`;
+}
+
+function collectionsPage() {
+  const lead = findProduct('bague-halo-rectangulaire');
+  return `${header('collections')}${heroBanner('/images/hero-collections.png','Nos collections.','','collections-hero')}<main><section class="category-discovery section-ivory"><div class="section-heading dark"><p class="eyebrow">Collections</p><i class="gold-rule"></i><h2>Des créations pour<br />chaque instant.</h2></div><div class="category-grid">${categories.map((c) => { const p=findProduct(c.product); return `<a data-link class="category-card" href="${hrefCategory(c.slug)}"><img src="${p?.velvetImage}" alt="${c.label} Art Bijoux" loading="lazy" /><span>${c.label}</span><i class="gold-rule"></i></a>`; }).join('')}</div></section><section class="collections-cta" style="--hero-image:url('${lead?.velvetImage}')"><div><h2>Découvrez toutes nos créations</h2><a data-link class="button button-outline" href="/joaillerie">Voir tous les bijoux</a></div></section></main>${footer()}`;
+}
+
+function categoryBar(active) {
+  return `<nav class="catalog-categories" aria-label="Catégories de bijoux"><a data-link class="${!active?'current':''}" href="/joaillerie">Tous les bijoux</a>${categories.map(c=>`<a data-link class="${active===c.slug?'current':''}" href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}</nav>`;
+}
+
+function catalogPage(category = '') {
+  const items = category ? products.filter(p=>p.category===category) : products;
+  const label = category ? (categories.find(c=>c.slug===category)?.label || 'Joaillerie') : 'Joaillerie';
+  let ordered = [...items];
+  if(catalogSort==='az') ordered.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  if(catalogSort==='za') ordered.sort((a,b)=>b.name.localeCompare(a.name,'fr'));
+  return `${header('joaillerie')}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i)).join('')}</div></div></main>${footer()}`;
+}
+
+function productPage(slug) {
+  const p=findProduct(slug);
+  if(!p) return notFoundPage();
+  const related=products.filter(x=>x.category===p.category && x.id!==p.id).slice(0,4);
+  return `${header('joaillerie')}<main class="product-detail"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span><a data-link href="/joaillerie">Joaillerie</a><span>/</span>${escapeHtml(p.name)}</p><div class="detail-grid"><div class="detail-gallery"><img class="detail-main-image" src="${p.whiteImage}" alt="${escapeHtml(p.name)} — vue catalogue" fetchpriority="high" /><img class="detail-second-image" src="${p.velvetImage}" alt="${escapeHtml(p.name)} — présentation sur velours" loading="lazy" /></div><div class="detail-copy"><p class="eyebrow dark">${categories.find(c=>c.slug===p.category)?.label || 'Joaillerie'}</p><h1>${escapeHtml(p.name)}</h1><p class="detail-price">Prix sur demande</p><i class="gold-rule"></i><p>${escapeHtml(p.description)}</p><p class="detail-note">Les informations de matière, de dimensions et de disponibilité sont à confirmer auprès de la boutique.</p><a data-link href="/contact" class="button button-dark-outline">Demander des informations</a><button class="save-detail" data-action="favorite" data-id="${p.id}">${icon('heart')} Ajouter aux favoris</button><a data-link class="text-link" href="${hrefCategory(p.category)}">Voir la collection ${categories.find(c=>c.slug===p.category)?.label}</a></div></div>${related.length?`<section class="related-products"><div class="section-heading dark"><p class="eyebrow">À découvrir également</p><h2>Dans la même collection</h2></div><div class="product-grid">${related.map((x,i)=>productCard(x,i)).join('')}</div></section>`:''}</main>${footer()}`;
+}
+
+function simplePage(title, eyebrow, body, active = '') {
+  return `${header(active)}${heroBanner('/images/hero-collections.png',title,eyebrow,'simple-hero')}<main class="editorial-page section-ivory">${body}</main>${footer()}`;
+}
+
+function maisonPage(){
+  return simplePage('La Maison.','Une maison marocaine à Casablanca.',`<section class="editorial-block"><p class="eyebrow dark">Depuis 1990</p><h2>Une certaine idée du précieux.</h2><p>Art Bijoux célèbre la joaillerie et les pièces qui accompagnent les moments importants. À Casablanca, la Maison accueille chaque visiteur avec une attention portée au détail et au choix de chaque création.</p></section><section class="editorial-image-block"><img src="/images/hero-collections.png" alt="Créations Art Bijoux sur velours bleu" loading="lazy"/><div><p class="eyebrow dark">Le savoir-faire</p><h2>La beauté dans le détail.</h2><p>Des lignes soignées, des matières lumineuses et une recherche d’équilibre inspirent l’univers Art Bijoux.</p><a data-link class="text-link" href="/collections">Découvrir les collections ${icon('arrow')}</a></div></section>`,'maison');
+}
+
+function boutiquePage(){
+  const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('46 Rue Ibn Nafisse, Maârif, Casablanca');
+  return simplePage('Notre boutique.','Casablanca · Maârif',`<section class="editorial-block store-block"><p class="eyebrow dark">Nous rendre visite</p><h2>Art Bijoux à Casablanca.</h2><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><p>Nous vous accueillons en boutique pour découvrir les créations et obtenir des informations sur leur disponibilité.</p><a class="button button-dark-outline" href="${map}" target="_blank" rel="noreferrer">${icon('pin')} Itinéraire</a></section><div class="map-panel"><iframe title="Carte vers la boutique Art Bijoux à Casablanca" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent('46 Rue Ibn Nafisse, Maârif, Casablanca')}&output=embed"></iframe></div>`,'boutique');
+}
+
+function requestPage(){
+  return simplePage('Le sur-mesure.','Une création pensée avec vous.',`<section class="editorial-block request-intro"><p class="eyebrow dark">Sur mesure</p><h2>Une pièce singulière.</h2><p>Partagez votre idée avec la Maison. Préparez votre demande ci-dessous, puis copiez-la pour la transmettre à Art Bijoux lors d’une visite en boutique.</p></section><form class="request-form" data-request-form><label>Votre nom<input name="name" autocomplete="name" required /></label><label>Votre adresse e-mail<input type="email" name="email" autocomplete="email" required /></label><label>Votre projet<textarea name="message" rows="5" required placeholder="Décrivez votre idée…"></textarea></label><button class="button button-dark-outline" type="submit">Préparer ma demande</button><p class="form-status" aria-live="polite"></p></form>`);
+}
+
+function contactPage(){
+  return simplePage('Contact.','La Maison Art Bijoux, Casablanca.',`<section class="editorial-block"><p class="eyebrow dark">Nous rencontrer</p><h2>Parlons de votre projet.</h2><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><p>Pour toute question concernant une création, rendez-vous à la boutique Art Bijoux. Les informations de contact à distance ne sont pas publiées ici.</p><a data-link class="button button-dark-outline" href="/boutique">Voir la boutique</a></section>`);
+}
+
+function favoritesPage(){
+  const saved=readFavorites().map(findProduct).filter(Boolean);
+  return `${header()}<main class="favorites-page"><div class="section-heading dark"><p class="eyebrow">Votre sélection</p><i class="gold-rule"></i><h1>Mes favoris.</h1></div>${saved.length?`<div class="product-grid">${saved.map((p,i)=>productCard(p,i)).join('')}</div>`:`<div class="empty-state"><p>Votre sélection est encore vide.</p><a data-link class="button button-dark-outline" href="/joaillerie">Découvrir les créations</a></div>`}</main>${footer()}`;
+}
+
+function notFoundPage(){return `${header()}<main class="not-found"><p class="eyebrow dark">404</p><h1>Cette page est introuvable.</h1><a data-link class="button button-dark-outline" href="/">Retour à l’accueil</a></main>${footer()}`;}
+
+function pageForPath(path=location.pathname){
+  if(path==='/') return homePage();
+  if(path==='/collections') return collectionsPage();
+  if(path==='/joaillerie') return catalogPage();
+  if(path.startsWith('/joaillerie/')) return catalogPage(path.split('/')[2]);
+  if(path.startsWith('/produit/')) return productPage(path.split('/')[2]);
+  if(path==='/la-maison') return maisonPage();
+  if(path==='/boutique') return boutiquePage();
+  if(path==='/sur-mesure') return requestPage();
+  if(path==='/contact') return contactPage();
+  if(path==='/favoris') return favoritesPage();
+  return notFoundPage();
+}
+
+function updateDocument(path){
+  const name=path==='/'?'Accueil':path==='/collections'?'Collections':path.startsWith('/joaillerie')?'Joaillerie':path.startsWith('/produit/')?(findProduct(path.split('/')[2])?.name||'Création'):path==='/la-maison'?'La Maison':path==='/boutique'?'Boutique':path==='/favoris'?'Favoris':path==='/sur-mesure'?'Sur mesure':'Contact';
+  document.title=`${name} — Art Bijoux`;
+  const desc=document.querySelector('meta[name="description"]');
+  if(desc) desc.content=`${name} · Découvrez l’univers Art Bijoux, maison de joaillerie à Casablanca.`;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+
+function render(){
+  const path=location.pathname;
+  app.innerHTML=pageForPath(path);
+  updateDocument(path);
+  updateOverlays();
+  attachCarousel();
+}
+
+function updateOverlays(){
+  overlayRoot.innerHTML=`<div class="overlay-backdrop" data-action="close-overlays" hidden></div><section class="search-panel" role="dialog" aria-modal="true" aria-label="Recherche" hidden><div class="overlay-heading"><p class="eyebrow dark">Recherche</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><div class="search-input-wrap">${icon('search')}<input id="site-search" type="search" placeholder="Rechercher une création…" autocomplete="off" /></div><div class="search-results" id="search-results"></div></section><aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtrer les créations" hidden><div class="overlay-heading"><p class="eyebrow dark">Filtrer</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><p class="filter-title">Catégories</p><div class="filter-options">${categories.map(c=>`<button data-action="filter-category" data-category="${c.slug}" class="filter-option ${selectedFilter===c.slug?'chosen':''}">${c.label}<span>${products.filter(p=>p.category===c.slug).length}</span></button>`).join('')}</div><button class="filter-reset" data-action="filter-reset">Réinitialiser les filtres</button><button class="button button-dark-outline filter-apply" data-action="filter-apply">Afficher les créations</button></aside>`;
+}
+
+function openOverlay(kind){
+  const backdrop=overlayRoot.querySelector('.overlay-backdrop');
+  const panel=overlayRoot.querySelector(kind==='search'?'.search-panel':'.filter-drawer');
+  backdrop.hidden=false; panel.hidden=false; document.body.classList.add('overlay-open');
+  if(kind==='search') setTimeout(()=>overlayRoot.querySelector('#site-search')?.focus(),30);
+}
+function closeOverlay(){
+  overlayRoot.querySelectorAll('.overlay-backdrop,.search-panel,.filter-drawer').forEach(el=>el.hidden=true);
+  document.body.classList.remove('overlay-open');
+}
+
+function attachCarousel(){
+  const root=document.querySelector('[data-carousel]');
+  if(!root) return;
+  const track=root.querySelector('.carousel-track');
+  const originalCount=track.children.length-6;
+  const move=()=>{
+    if(!track.children[0]) return;
+    const step=track.children[0].getBoundingClientRect().width;
+    track.style.transform=`translate3d(${-carouselIndex*step}px,0,0)`;
+  };
+  requestAnimationFrame(move);
+  track.addEventListener('transitionend',()=>{
+    if(carouselIndex>=originalCount+3){carouselIndex=3;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
+    if(carouselIndex<3){carouselIndex=originalCount+2;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
+  });
+  const nudge=(delta)=>{carouselPaused=true;carouselIndex+=delta;move();updatePauseLabel();};
+  root.querySelector('[data-action="carousel-prev"]')?.addEventListener('click',()=>nudge(-1));
+  root.querySelector('[data-action="carousel-next"]')?.addEventListener('click',()=>nudge(1));
+  const pause=root.querySelector('[data-action="carousel-pause"]');
+  pause?.addEventListener('click',()=>{carouselPaused=!carouselPaused;updatePauseLabel();});
+  root.addEventListener('mouseenter',()=>{carouselPaused=true;});
+  root.addEventListener('mouseleave',()=>{carouselPaused=false;});
+  root.addEventListener('focusin',()=>{carouselPaused=true;});
+  root.addEventListener('focusout',()=>{carouselPaused=false;});
+  let x=0;
+  root.addEventListener('touchstart',(e)=>{x=e.changedTouches[0].clientX;},{passive:true});
+  root.addEventListener('touchend',(e)=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45)nudge(dx<0?1:-1);},{passive:true});
+  const updatePauseLabel=()=>{if(pause){pause.textContent=carouselPaused?'Lecture':'Pause';pause.setAttribute('aria-label',carouselPaused?'Relancer le carrousel':'Mettre le carrousel en pause');}};
+  clearInterval(carouselTimer);
+  carouselTimer=setInterval(()=>{if(!carouselPaused){carouselIndex++;move();}},5000);
+}
+
+document.addEventListener('click',(event)=>{
+  const link=event.target.closest('a[data-link]');
+  if(link){event.preventDefault();const url=link.getAttribute('href');if(url){history.pushState({},'',url);closeOverlay();render();}return;}
+  const button=event.target.closest('[data-action]');
+  if(!button)return;
+  const action=button.dataset.action;
+  if(action==='search'){openOverlay('search');return;}
+  if(action==='filter'){selectedFilter='';openOverlay('filter');return;}
+  if(action==='close-overlays'){closeOverlay();return;}
+  if(action==='menu'){const drawer=document.querySelector('#mobile-drawer');if(drawer)drawer.hidden=!drawer.hidden;return;}
+  if(action==='favorite'){
+    const set=new Set(readFavorites());const id=button.dataset.id;
+    if(set.has(id))set.delete(id);else set.add(id);
+    localStorage.setItem(favoriteKey,JSON.stringify([...set]));
+    const path=location.pathname;render();
+    if(path==='/favoris')render();
+    return;
+  }
+  if(action==='filter-category'){selectedFilter=selectedFilter===button.dataset.category?'':button.dataset.category;updateOverlays();openOverlay('filter');return;}
+  if(action==='filter-reset'){selectedFilter='';updateOverlays();openOverlay('filter');return;}
+  if(action==='filter-apply'){const next=selectedFilter?hrefCategory(selectedFilter):'/joaillerie';history.pushState({},'',next);closeOverlay();render();return;}
+});
+
+document.addEventListener('change',(event)=>{
+  if(event.target.matches('[data-sort]')){catalogSort=event.target.value;render();}
+});
+
+document.addEventListener('input',(event)=>{
+  if(event.target.id!=='site-search')return;
+  searchQuery=event.target.value.trim().toLocaleLowerCase('fr');
+  const box=overlayRoot.querySelector('#search-results');
+  const found=searchQuery?products.filter(p=>`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`.toLocaleLowerCase('fr').includes(searchQuery)).slice(0,7):[];
+  box.innerHTML=searchQuery?(found.length?found.map(p=>`<a data-link href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span>${escapeHtml(p.name)}<small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small></span>${icon('arrow')}</a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
+});
+
+document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeOverlay();});
+document.addEventListener('submit',async(event)=>{
+  const form=event.target.closest('[data-request-form]');if(!form)return;
+  event.preventDefault();const values=new FormData(form);
+  const text=`Demande sur mesure — Art Bijoux\nNom : ${values.get('name')}\nE-mail : ${values.get('email')}\nProjet : ${values.get('message')}`;
+  try{await navigator.clipboard.writeText(text);form.querySelector('.form-status').textContent='Votre demande a été copiée. Vous pourrez la transmettre à la boutique lors de votre visite.';}
+  catch{form.querySelector('.form-status').textContent='Votre demande est prête. Vous pourrez la transmettre à la boutique lors de votre visite.';}
+});
+
+window.addEventListener('popstate',render);
+render();
