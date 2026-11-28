@@ -1,0 +1,231 @@
+/* Shared footer layout based on the approved Art Bijoux reference. */
+.premium-footer {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.2fr) minmax(170px, .9fr) minmax(200px, 1fr) minmax(260px, 1.2fr);
+  align-items: start;
+  gap: 34px 3vw;
+  padding: 58px 6.6vw 22px;
+  text-align: left;
+  background: var(--navy);
+  color: #f7f3ed;
+}
+
+.premium-footer .footer-brand {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.premium-footer .footer-logo {
+  display: block;
+  width: min(220px, 100%);
+  margin: 0 auto;
+}
+
+.premium-footer .footer-logo img {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.premium-footer .footer-tagline {
+  margin: 8px 0 16px;
+  font: italic 500 clamp(17px, 1.55vw, 25px)/1.25 var(--serif);
+  white-space: nowrap;
+}
+
+.premium-footer .social-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+}
+
+.premium-footer .social-links a {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: #f7f3ed;
+}
+
+.premium-footer .social-links svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.premium-footer .social-links .social-icon-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.premium-footer .social-links a[aria-label="Facebook"] svg,
+.premium-footer .social-links a[aria-label="TikTok"] svg,
+.premium-footer .social-links a[aria-label="YouTube"] svg {
+  stroke: none;
+  fill: currentColor;
+}
+
+.premium-footer .social-links a[aria-label="YouTube"] svg .social-icon-fill {
+  fill: var(--navy);
+}
+
+.premium-footer .footer-group,
+.premium-footer .footer-boutique {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.premium-footer .footer-group h2,
+.premium-footer .footer-boutique h2 {
+  margin: 0 0 10px;
+  color: #e4bd67;
+  font: 600 clamp(15px, 1.45vw, 23px)/1.25 var(--serif);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.premium-footer .footer-group a,
+.premium-footer .footer-boutique address {
+  color: #f7f3ed;
+  font: 500 clamp(18px, 1.7vw, 27px)/1.25 var(--serif);
+  font-style: normal;
+}
+
+.premium-footer .footer-group a:hover,
+.premium-footer .footer-directions:hover {
+  color: #e4bd67;
+}
+
+.premium-footer .footer-boutique address {
+  margin: 8px 0 10px;
+}
+
+.premium-footer .footer-directions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #d2aa53;
+  padding-bottom: 3px;
+  color: #e4bd67;
+  font: 500 clamp(18px, 1.65vw, 26px)/1.2 var(--serif);
+}
+
+.premium-footer .footer-directions span {
+  font-family: var(--sans);
+  font-size: 1.15em;
+}
+
+.premium-footer .footer-legal {
+  grid-column: 1 / -1;
+  display: flex;
+  min-height: 0;
+  justify-content: center;
+  margin: 10px 0 0;
+  border-top: 1px solid rgba(212, 174, 91, .78);
+  padding: 18px 0 0;
+  color: #f0ece5;
+  font: 500 18px/1.3 var(--serif);
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .premium-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px 20px;
+    padding: 30px 6vw 20px;
+  }
+
+  .premium-footer .footer-brand {
+    grid-column: 1 / -1;
+    padding-bottom: 10px;
+  }
+
+  .premium-footer .footer-logo {
+    width: 128px;
+  }
+
+  .premium-footer .footer-logo img {
+    max-height: 112px;
+  }
+
+  .premium-footer .footer-tagline {
+    margin: 2px 0 10px;
+    font-size: 17px;
+    white-space: normal;
+  }
+
+  .premium-footer .social-links {
+    gap: 12px;
+  }
+
+  .premium-footer .social-links a {
+    width: 36px;
+    height: 36px;
+  }
+
+  .premium-footer .social-links svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .premium-footer .footer-group,
+  .premium-footer .footer-boutique {
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .premium-footer .footer-group h2,
+  .premium-footer .footer-boutique h2 {
+    margin-bottom: 6px;
+    font: 600 12px/1.35 var(--sans);
+    letter-spacing: .12em;
+  }
+
+  .premium-footer .footer-group a,
+  .premium-footer .footer-boutique address,
+  .premium-footer .footer-directions {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  .premium-footer .footer-boutique address {
+    margin: 2px 0 4px;
+  }
+
+  .premium-footer .footer-legal {
+    margin-top: 2px;
+    padding-top: 14px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .premium-footer {
+    gap: 22px 14px;
+    padding-right: 5vw;
+    padding-left: 5vw;
+  }
+
+  .premium-footer .footer-group a,
+  .premium-footer .footer-boutique address,
+  .premium-footer .footer-directions {
+    font-size: 16px;
+  }
+}

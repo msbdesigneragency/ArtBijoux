@@ -77,11 +77,21 @@ function header(active = '', home = false, overlay = false) {
 }
 
 function footer() {
-  return `<footer class="site-footer">
-    <div class="footer-column"><a data-link href="/collections">Collections</a><a data-link href="/la-maison">La Maison</a><a data-link href="/la-maison">Savoir-faire</a></div>
-    <div class="footer-center"><a data-link href="/" class="footer-logo"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a><div class="social-links"><a href="https://instagram.com" aria-label="Instagram">◎</a><a href="https://facebook.com" aria-label="Facebook">f</a><a href="https://tiktok.com" aria-label="TikTok">♪</a><a href="https://youtube.com" aria-label="YouTube">▶</a></div></div>
-    <div class="footer-column"><a data-link href="/sur-mesure">Sur mesure</a><a data-link href="/boutique">Boutique</a><a data-link href="/contact">Contact</a></div>
-    <div class="footer-legal"><span>© Art Bijoux</span><a data-link href="/confidentialite">Confidentialité</a></div>
+  return `<footer class="site-footer premium-footer">
+    <div class="footer-brand">
+      <a data-link href="/" class="footer-logo" aria-label="Art Bijoux, accueil"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a>
+      <p class="footer-tagline">Joaillerie à Casablanca depuis 1990.</p>
+      <nav class="social-links" aria-label="Réseaux sociaux">
+        <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="social-icon-fill" cx="17.5" cy="6.7" r="1"/></svg></a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="social-icon-fill" d="M13.6 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V4c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.9v8z"/></svg></a>
+        <a href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="social-icon-fill" d="M15.5 3h3.1c.2 1.8 1.2 3.1 3.1 3.8v3.1a9 9 0 0 1-3.1-1.1v5.7a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.3a3 3 0 1 0 1.9 2.8z"/></svg></a>
+        <a href="https://www.youtube.com/" target="_blank" rel="noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 7.2a2.9 2.9 0 0 0-2-2C18.2 4.7 12 4.7 12 4.7s-6.2 0-8 .5a2.9 2.9 0 0 0-2 2A30 30 0 0 0 1.5 12 30 30 0 0 0 2 16.8a2.9 2.9 0 0 0 2 2c1.8.5 8 .5 8 .5s6.2 0 8-.5a2.9 2.9 0 0 0 2-2 30 30 0 0 0 .5-4.8 30 30 0 0 0-.5-4.8Z"/><path class="social-icon-fill" d="m10 15.5 5.2-3.5L10 8.5z"/></svg></a>
+      </nav>
+    </div>
+    <nav class="footer-group" aria-label="Découvrir"><h2>Découvrir</h2><a data-link href="/">Accueil</a><a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a><a data-link href="/la-maison">La Maison</a></nav>
+    <nav class="footer-group" aria-label="À votre écoute"><h2>À votre écoute</h2><a data-link href="/sur-mesure">Sur-mesure</a><a data-link href="/boutique">Boutique</a><a data-link href="/contact">Contact</a><a data-link href="/confidentialite">Confidentialité</a></nav>
+    <div class="footer-boutique"><h2>Notre boutique</h2><address>46 Rue Ibn Nafisse,<br/>Maârif, Casablanca</address><a class="footer-directions" href="https://www.google.com/maps/search/?api=1&amp;query=46%20Rue%20Ibn%20Nafisse%2C%20Ma%C3%A2rif%2C%20Casablanca" target="_blank" rel="noreferrer">Voir l’itinéraire <span aria-hidden="true">⟶</span></a></div>
+    <div class="footer-legal"><span>© Art Bijoux — Tous droits réservés.</span></div>
   </footer>`;
 }
 
