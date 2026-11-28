@@ -46,7 +46,7 @@ const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '
 function header(active = '', home = false, overlay = false) {
   const savedCount = favoriteCount();
   return `<header class="site-header ${home ? 'header-home' : ''} ${overlay ? 'header-overlay' : ''}" id="site-header">
-    <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-drawer">${icon('menu')}</button>
+    <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-drawer"><span class="mobile-menu-glyph mobile-menu-glyph--menu">${icon('menu')}</span><span class="mobile-menu-glyph mobile-menu-glyph--close">${icon('close')}</span></button>
     <nav class="nav-left" aria-label="Navigation principale">
       <a data-link href="/" class="nav-link ${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a>
       <a data-link href="/collections" class="nav-link ${active === 'collections' ? 'active' : ''}" ${active === 'collections' ? 'aria-current="page"' : ''}>Collections</a>
@@ -69,7 +69,7 @@ function header(active = '', home = false, overlay = false) {
       <nav class="mobile-drawer-links" aria-label="Navigation mobile">
         ${[
           ['/', 'Accueil', 'home'], ['/collections', 'Collections', 'collections'], ['/joaillerie', 'Joaillerie', 'joaillerie'], ['/la-maison', 'La Maison', 'maison'], ['/sur-mesure', 'Sur-mesure', 'sur-mesure'], ['/boutique', 'Boutique', 'boutique'], ['/contact', 'Contact', 'contact']
-        ].map(([url, label, key], index) => `<a data-link href="${url}" class="mobile-drawer-link ${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}><span class="mobile-drawer-number">${String(index + 1).padStart(2, '0')}</span><span>${label}</span><span class="mobile-drawer-arrow" aria-hidden="true">↗</span></a>`).join('')}
+        ].map(([url, label, key], index) => `<a data-link href="${url}" class="mobile-drawer-link ${active === key ? 'active' : ''}" style="--menu-row-index:${index}" ${active === key ? 'aria-current="page"' : ''}><span class="mobile-drawer-number">${String(index + 1).padStart(2, '0')}</span><span>${label}</span><span class="mobile-drawer-arrow" aria-hidden="true">↗</span></a>`).join('')}
       </nav>
       <a data-link class="mobile-drawer-cta" href="/joaillerie">Découvrir nos créations <span aria-hidden="true">→</span></a>
     </section>
@@ -277,7 +277,9 @@ function openOverlay(kind){
 }
 function closeOverlay(){
   const wasOpen=document.body.classList.contains('overlay-open');
+  const menuIsClosing=document.querySelector('#mobile-drawer.is-closing');
   overlayRoot.querySelectorAll('.overlay-backdrop,.search-panel,.filter-drawer').forEach(el=>el.hidden=true);
+  if(menuIsClosing)return;
   document.body.classList.remove('overlay-open');
   document.body.style.removeProperty('--overlay-scroll-offset');
   if(wasOpen)window.scrollTo({top:overlayScrollY,behavior:'instant'});
@@ -288,16 +290,18 @@ function openMobileMenu(){
   const backdrop=document.querySelector('.mobile-menu-backdrop');
   const toggle=document.querySelector('.mobile-menu');
   if(!drawer||!backdrop)return;
-  if(document.body.classList.contains('overlay-open'))closeOverlay();
+  const reopening=drawer.classList.contains('is-closing')&&document.body.classList.contains('mobile-menu-closing');
+  if(document.body.classList.contains('overlay-open')&&!reopening)closeOverlay();
   clearTimeout(mobileMenuCloseTimer);
-  mobileMenuScrollY=window.scrollY;
+  if(!document.body.classList.contains('mobile-menu-open')&&!reopening)mobileMenuScrollY=window.scrollY;
   document.body.style.setProperty('--overlay-scroll-offset',`-${mobileMenuScrollY}px`);
+  document.body.classList.remove('mobile-menu-closing');
   document.body.classList.add('overlay-open','mobile-menu-open');
   drawer.hidden=false;drawer.inert=false;drawer.setAttribute('aria-hidden','false');
   backdrop.hidden=false;
   toggle?.setAttribute('aria-expanded','true');
   toggle?.setAttribute('aria-label','Fermer le menu');
-  if(toggle)toggle.innerHTML=icon('close');
+  drawer.classList.remove('is-closing');backdrop.classList.remove('is-closing');
   requestAnimationFrame(()=>{drawer.classList.add('is-open');backdrop.classList.add('is-open');});
   requestAnimationFrame(()=>drawer.querySelector('.mobile-drawer-close')?.focus({preventScroll:true}));
 }
@@ -308,16 +312,21 @@ function closeMobileMenu({restoreFocus=false}={}){
   const toggle=document.querySelector('.mobile-menu');
   if(!drawer||!document.body.classList.contains('mobile-menu-open'))return;
   clearTimeout(mobileMenuCloseTimer);
-  drawer.classList.remove('is-open');backdrop?.classList.remove('is-open');
+  drawer.classList.remove('is-open');drawer.classList.add('is-closing');
+  backdrop?.classList.remove('is-open');backdrop?.classList.add('is-closing');
   drawer.setAttribute('aria-hidden','true');drawer.inert=true;
   toggle?.setAttribute('aria-expanded','false');toggle?.setAttribute('aria-label','Ouvrir le menu');
-  if(toggle)toggle.innerHTML=icon('menu');
-  document.body.classList.remove('overlay-open','mobile-menu-open');
-  document.body.style.removeProperty('--overlay-scroll-offset');
-  window.scrollTo({top:mobileMenuScrollY,behavior:'instant'});
+  document.body.classList.add('mobile-menu-closing');
+  document.body.classList.remove('mobile-menu-open');
   if(restoreFocus)toggle?.focus({preventScroll:true});
-  const closeDelay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
-  mobileMenuCloseTimer=setTimeout(()=>{drawer.hidden=true;if(backdrop)backdrop.hidden=true;},closeDelay);
+  const closeDelay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:280;
+  mobileMenuCloseTimer=setTimeout(()=>{
+    drawer.hidden=true;drawer.classList.remove('is-closing');
+    if(backdrop){backdrop.hidden=true;backdrop.classList.remove('is-closing');}
+    document.body.classList.remove('mobile-menu-closing','overlay-open');
+    document.body.style.removeProperty('--overlay-scroll-offset');
+    window.scrollTo({top:mobileMenuScrollY,behavior:'instant'});
+  },closeDelay);
 }
 
 function updateFavoriteState(id, saved){
