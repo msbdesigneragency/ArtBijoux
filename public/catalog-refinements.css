@@ -249,3 +249,10 @@
     font-weight: 500;
   }
 }
+
+@media (min-width: 361px) and (max-width: 760px) {
+  .catalog-page .toolbar-actions {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+}
