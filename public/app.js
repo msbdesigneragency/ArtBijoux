@@ -9,6 +9,7 @@ let searchQuery = '';
 let carouselTimer;
 let carouselIndex = 3;
 let carouselPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let carouselHoverPaused = false;
 
 const icon = (kind) => {
   const paths = {
@@ -67,14 +68,16 @@ function footer() {
   </footer>`;
 }
 
-function productCard(p, index = 0) {
+function productCard(p, index = 0, options = {}) {
   const saved = readFavorites().includes(p.id);
+  const image = options.image === 'velvet' ? p.velvetImage : p.whiteImage;
+  const imageAlt = options.image === 'velvet' ? `${p.name} sur velours bleu nuit` : `${p.name} sur fond blanc`;
   return `<article class="product-card" data-product="${p.id}" style="--card-index:${index}">
     <a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
-      <img class="product-image" src="${p.whiteImage}" alt="${escapeHtml(p.name)} sur fond blanc" loading="lazy" width="1200" height="1200" />
+      <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="lazy" width="1200" height="1200" />
     </a>
-    <button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>
-    <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span><span class="product-price">Prix sur demande</span></a>
+    ${options.showFavorite === false ? '' : `<button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`}
+    <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span>${options.showPrice === false ? '' : '<span class="product-price">Prix sur demande</span>'}</a>
   </article>`;
 }
 
@@ -83,7 +86,7 @@ function heroBanner(image, title, subtitle = '', className = '') {
 }
 
 function homePage() {
-  const selected = [findProduct('parure-fil-dor'), findProduct('bague-halo-rectangulaire'), findProduct('bracelet-clou')].filter(Boolean);
+  const selected = ['parure-fil-dor','bague-halo-rectangulaire','bracelet-clou','bracelet-chaine-sculptee','bague-double-pavee','creoles-cannelees'].map(findProduct).filter(Boolean);
   const collectionProducts = ['bague-halo-rectangulaire','bracelet-clou','pendentif-medaille','creoles-cannelees','parure-fil-dor'].map(findProduct).filter(Boolean);
   return `${header('', true)}<main>
     <section class="home-hero" style="--hero-image:url('/images/hero-home.png')">
@@ -92,10 +95,9 @@ function homePage() {
     </section>
     <section class="intro-section section-ivory"><div class="intro-copy"><p class="eyebrow dark">Art Bijoux <span class="eyebrow-line"></span></p><h2>Des pièces qui traversent le temps.</h2><p>Haute joaillerie, savoir-faire d’exception et beauté intemporelle. Des créations pensées pour aujourd’hui, imaginées pour toujours.</p><i class="gold-rule"></i></div><div class="intro-images"><a data-link href="/joaillerie"><img src="${selected[2]?.velvetImage}" alt="Bracelet Art Bijoux sur velours bleu" loading="lazy" /></a><a data-link href="/joaillerie"><img src="${selected[1]?.velvetImage}" alt="Bague Art Bijoux sur velours bleu" loading="lazy" /></a></div></section>
     <section class="home-collections section-navy"><div class="section-heading light"><p class="eyebrow">Nos collections</p><i class="gold-rule"></i></div><div class="collection-row">${collectionProducts.map((p) => `<a data-link class="collection-tile" href="${hrefCategory(p.category)}"><img src="${p.velvetImage}" alt="${escapeHtml(p.name)}" loading="lazy" /><span>${categories.find((c)=>c.slug===p.category)?.label || 'Parures'}</span><i class="gold-rule"></i></a>`).join('')}</div></section>
-    <section class="selection-section section-ivory"><div class="section-heading dark"><p class="eyebrow">Sélection Art Bijoux</p><i class="gold-rule"></i><h2>Nos créations emblématiques.</h2></div><div class="carousel" id="home-carousel" data-carousel><div class="carousel-window"><div class="carousel-track">${[...selected.slice(-3), ...selected, ...selected.slice(0,3)].map((p,i)=>productCard(p,i)).join('')}</div></div><div class="carousel-controls"><button class="icon-button" data-action="carousel-prev" aria-label="Créations précédentes">${icon('left')}</button><button class="carousel-pause" data-action="carousel-pause" aria-label="Mettre le carrousel en pause">Pause</button><button class="icon-button" data-action="carousel-next" aria-label="Créations suivantes">${icon('right')}</button></div></div><a data-link href="/joaillerie" class="button button-dark-outline">Voir toutes les créations</a></section>
-    <section class="campaign-section" style="--hero-image:url('/images/hero-collections.png')"><div class="campaign-overlay"></div><div class="campaign-copy"><p class="eyebrow">Campagne</p><i class="gold-rule"></i><h2>L’art du<br />rayonnement.</h2><p>Une vision de la joaillerie où l’élégance révèle la personnalité, avec justesse et singularité.</p></div></section>
+    <section class="selection-section section-ivory"><div class="section-heading dark"><p class="eyebrow">Sélection Art Bijoux</p><i class="gold-rule"></i><h2>Nos créations emblématiques.</h2></div><div class="carousel" id="home-carousel" data-carousel><div class="carousel-window"><div class="carousel-track">${[...selected.slice(-3), ...selected, ...selected.slice(0,3)].map((p,i)=>productCard(p,i,{image:'velvet',showPrice:false,showFavorite:false})).join('')}</div></div><div class="carousel-controls"><button class="icon-button" data-action="carousel-prev" aria-label="Créations précédentes">${icon('left')}</button><button class="carousel-pause" data-action="carousel-pause" aria-label="Mettre le carrousel en pause">Pause</button><button class="icon-button" data-action="carousel-next" aria-label="Créations suivantes">${icon('right')}</button></div></div><a data-link href="/joaillerie" class="button button-dark-outline">Voir toutes les créations</a></section>
+    <section class="campaign-section" style="--hero-image:url('/images/campaign-box.png')"><div class="campaign-overlay"></div><div class="campaign-copy"><p class="eyebrow">Campagne</p><i class="gold-rule"></i><h2>L’art du<br />rayonnement.</h2><p>Une vision de la joaillerie où l’élégance révèle la personnalité, avec justesse et singularité.</p></div></section>
     <section class="heritage-section section-ivory"><div><h2>Depuis 1990.</h2><p>Une maison marocaine de haute joaillerie, portée par la passion du beau et l’attention au détail.</p></div><div class="heritage-store"><p class="eyebrow dark">Notre boutique</p><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><a data-link href="/boutique" class="text-link">Découvrir la boutique ${icon('arrow')}</a></div></section>
-    <section class="custom-cta"><p class="eyebrow">Une création à votre mesure</p><h2>Imaginée pour vous.</h2><a data-link class="button button-outline" href="/sur-mesure">Découvrir le sur-mesure</a></section>
   </main>${footer()}`;
 }
 
@@ -200,33 +202,36 @@ function closeOverlay(){
 function attachCarousel(){
   const root=document.querySelector('[data-carousel]');
   if(!root) return;
+  carouselHoverPaused=false;
   const track=root.querySelector('.carousel-track');
-  const originalCount=track.children.length-6;
+  const cloneCount=3;
+  const originalCount=track.children.length-cloneCount*2;
   const move=()=>{
     if(!track.children[0]) return;
-    const step=track.children[0].getBoundingClientRect().width;
+    const first=track.children[0];
+    const gap=parseFloat(getComputedStyle(track).columnGap)||0;
+    const step=first.getBoundingClientRect().width+gap;
     track.style.transform=`translate3d(${-carouselIndex*step}px,0,0)`;
   };
   requestAnimationFrame(move);
   track.addEventListener('transitionend',()=>{
-    if(carouselIndex>=originalCount+3){carouselIndex=3;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
+    if(carouselIndex>=originalCount+cloneCount){carouselIndex=cloneCount;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
     if(carouselIndex<3){carouselIndex=originalCount+2;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
   });
-  const nudge=(delta)=>{carouselPaused=true;carouselIndex+=delta;move();updatePauseLabel();};
+  const nudge=(delta)=>{carouselIndex+=delta;move();};
   root.querySelector('[data-action="carousel-prev"]')?.addEventListener('click',()=>nudge(-1));
   root.querySelector('[data-action="carousel-next"]')?.addEventListener('click',()=>nudge(1));
   const pause=root.querySelector('[data-action="carousel-pause"]');
   pause?.addEventListener('click',()=>{carouselPaused=!carouselPaused;updatePauseLabel();});
-  root.addEventListener('mouseenter',()=>{carouselPaused=true;});
-  root.addEventListener('mouseleave',()=>{carouselPaused=false;});
-  root.addEventListener('focusin',()=>{carouselPaused=true;});
-  root.addEventListener('focusout',()=>{carouselPaused=false;});
+  root.addEventListener('mouseenter',()=>{carouselHoverPaused=true;});
+  root.addEventListener('mouseleave',()=>{carouselHoverPaused=false;});
   let x=0;
   root.addEventListener('touchstart',(e)=>{x=e.changedTouches[0].clientX;},{passive:true});
-  root.addEventListener('touchend',(e)=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45)nudge(dx<0?1:-1);},{passive:true});
+  root.addEventListener('touchend',(e)=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>38)nudge(dx<0?1:-1);},{passive:true});
+  window.addEventListener('resize',move,{passive:true});
   const updatePauseLabel=()=>{if(pause){pause.textContent=carouselPaused?'Lecture':'Pause';pause.setAttribute('aria-label',carouselPaused?'Relancer le carrousel':'Mettre le carrousel en pause');}};
   clearInterval(carouselTimer);
-  carouselTimer=setInterval(()=>{if(!carouselPaused){carouselIndex++;move();}},5000);
+  carouselTimer=setInterval(()=>{if(!carouselPaused&&!carouselHoverPaused){carouselIndex++;move();}},5200);
 }
 
 document.addEventListener('click',(event)=>{
