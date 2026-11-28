@@ -49,7 +49,10 @@
     justify-self: center;
   }
 
-  .brand-mark img { max-height: 100%; }
+  .brand-mark img {
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+  }
   .nav-right .icon-button { width: 42px; height: 42px; }
   .nav-right .icon-button svg { width: 23px; height: 23px; }
   .nav-link.active:after { bottom: -2px; }
