@@ -2,6 +2,7 @@
 .search-results-label { display: none; }
 .search-result-price { display: none !important; }
 .search-all { display: none; }
+.search-all[hidden] { display: none; }
 
 @media (min-width: 901px) {
   .site-header {
