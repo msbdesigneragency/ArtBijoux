@@ -15,6 +15,8 @@ let carouselAbortController = null;
 let carouselResizeObserver = null;
 let carouselAnimating = false;
 let carouselQueue = [];
+let mobileMenuCloseTimer;
+let mobileMenuScrollY = 0;
 
 const icon = (kind) => {
   const paths = {
@@ -43,7 +45,7 @@ const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '
 function header(active = '', home = false, overlay = false) {
   const savedCount = favoriteCount();
   return `<header class="site-header ${home ? 'header-home' : ''} ${overlay ? 'header-overlay' : ''}" id="site-header">
-    <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
+    <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-drawer">${icon('menu')}</button>
     <nav class="nav-left" aria-label="Navigation principale">
       <a data-link href="/" class="nav-link ${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a>
       <a data-link href="/collections" class="nav-link ${active === 'collections' ? 'active' : ''}" ${active === 'collections' ? 'aria-current="page"' : ''}>Collections</a>
@@ -60,11 +62,16 @@ function header(active = '', home = false, overlay = false) {
       <button class="icon-button" data-action="search" aria-label="Rechercher">${icon('search')}</button>
       <a data-link href="/favoris" class="icon-button favorite-nav ${savedCount ? 'has-favorites' : ''}" aria-label="Favoris">${icon('heart')}<span class="favorite-count" aria-live="polite">${savedCount}</span></a>
     </nav>
-    <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <a data-link href="/" class="${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a><a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a>
-      ${categories.map((c) => `<a data-link href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}
-      <a data-link href="/la-maison">La Maison</a><a data-link href="/sur-mesure">Sur-mesure</a><a data-link href="/boutique">Boutique</a><a data-link href="/contact">Contact</a>
-    </div>
+    <div class="mobile-menu-backdrop" data-action="menu-backdrop" hidden></div>
+    <section class="mobile-drawer" id="mobile-drawer" role="dialog" aria-modal="true" aria-label="Menu de navigation" aria-hidden="true" inert hidden>
+      <div class="mobile-drawer-header"><a data-link href="/" class="mobile-drawer-logo" aria-label="Art Bijoux, accueil"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a><button class="mobile-drawer-close" type="button" data-action="menu-close" aria-label="Fermer le menu">${icon('close')}</button></div>
+      <nav class="mobile-drawer-links" aria-label="Navigation mobile">
+        ${[
+          ['/', 'Accueil', 'home'], ['/collections', 'Collections', 'collections'], ['/joaillerie', 'Joaillerie', 'joaillerie'], ['/la-maison', 'La Maison', 'maison'], ['/sur-mesure', 'Sur-mesure', 'sur-mesure'], ['/boutique', 'Boutique', 'boutique'], ['/contact', 'Contact', 'contact']
+        ].map(([url, label, key], index) => `<a data-link href="${url}" class="mobile-drawer-link ${active === key ? 'active' : ''}" ${active === key ? 'aria-current="page"' : ''}><span class="mobile-drawer-number">${String(index + 1).padStart(2, '0')}</span><span>${label}</span><span class="mobile-drawer-arrow" aria-hidden="true">↗</span></a>`).join('')}
+      </nav>
+      <a data-link class="mobile-drawer-cta" href="/joaillerie">Découvrir nos créations <span aria-hidden="true">→</span></a>
+    </section>
   </header>`;
 }
 
@@ -252,6 +259,7 @@ function updateOverlays(){
 }
 
 function openOverlay(kind){
+  closeMobileMenu();
   const backdrop=overlayRoot.querySelector('.overlay-backdrop');
   const panel=overlayRoot.querySelector(kind==='search'?'.search-panel':'.filter-drawer');
   if(!document.body.classList.contains('overlay-open')){
@@ -272,6 +280,43 @@ function closeOverlay(){
   document.body.classList.remove('overlay-open');
   document.body.style.removeProperty('--overlay-scroll-offset');
   if(wasOpen)window.scrollTo({top:overlayScrollY,behavior:'instant'});
+}
+
+function openMobileMenu(){
+  const drawer=document.querySelector('#mobile-drawer');
+  const backdrop=document.querySelector('.mobile-menu-backdrop');
+  const toggle=document.querySelector('.mobile-menu');
+  if(!drawer||!backdrop)return;
+  if(document.body.classList.contains('overlay-open'))closeOverlay();
+  clearTimeout(mobileMenuCloseTimer);
+  mobileMenuScrollY=window.scrollY;
+  document.body.style.setProperty('--overlay-scroll-offset',`-${mobileMenuScrollY}px`);
+  document.body.classList.add('overlay-open','mobile-menu-open');
+  drawer.hidden=false;drawer.inert=false;drawer.setAttribute('aria-hidden','false');
+  backdrop.hidden=false;
+  toggle?.setAttribute('aria-expanded','true');
+  toggle?.setAttribute('aria-label','Fermer le menu');
+  if(toggle)toggle.innerHTML=icon('close');
+  requestAnimationFrame(()=>{drawer.classList.add('is-open');backdrop.classList.add('is-open');});
+  requestAnimationFrame(()=>drawer.querySelector('.mobile-drawer-close')?.focus({preventScroll:true}));
+}
+
+function closeMobileMenu({restoreFocus=false}={}){
+  const drawer=document.querySelector('#mobile-drawer');
+  const backdrop=document.querySelector('.mobile-menu-backdrop');
+  const toggle=document.querySelector('.mobile-menu');
+  if(!drawer||!document.body.classList.contains('mobile-menu-open'))return;
+  clearTimeout(mobileMenuCloseTimer);
+  drawer.classList.remove('is-open');backdrop?.classList.remove('is-open');
+  drawer.setAttribute('aria-hidden','true');drawer.inert=true;
+  toggle?.setAttribute('aria-expanded','false');toggle?.setAttribute('aria-label','Ouvrir le menu');
+  if(toggle)toggle.innerHTML=icon('menu');
+  document.body.classList.remove('overlay-open','mobile-menu-open');
+  document.body.style.removeProperty('--overlay-scroll-offset');
+  window.scrollTo({top:mobileMenuScrollY,behavior:'instant'});
+  if(restoreFocus)toggle?.focus({preventScroll:true});
+  const closeDelay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
+  mobileMenuCloseTimer=setTimeout(()=>{drawer.hidden=true;if(backdrop)backdrop.hidden=true;},closeDelay);
 }
 
 function updateFavoriteState(id, saved){
@@ -371,7 +416,7 @@ document.addEventListener('click',(event)=>{
     if(link.closest('.catalog-categories')&&destination.origin===location.origin&&/^\/joaillerie(?:\/[^/]+)?$/.test(destination.pathname)&&document.querySelector('.catalog-page')){
       if(destination.pathname!==location.pathname||destination.search!==location.search)history.pushState({},'',destination.pathname+destination.search);
       updateCatalogInPlace(destination.pathname);
-    }else{history.pushState({},'',url);closeOverlay();render();}
+    }else{history.pushState({},'',url);closeMobileMenu();closeOverlay();render();}
   }return;}
   const button=event.target.closest('[data-action]');
   if(!button)return;
@@ -380,7 +425,8 @@ document.addEventListener('click',(event)=>{
   if(action==='search-all'){const value=overlayRoot.querySelector('#site-search')?.value.trim();if(value){history.pushState({},'',`/joaillerie?q=${encodeURIComponent(value)}`);closeOverlay();render();}return;}
   if(action==='filter'){selectedFilter='';openOverlay('filter');return;}
   if(action==='close-overlays'){closeOverlay();return;}
-  if(action==='menu'){const drawer=document.querySelector('#mobile-drawer');if(drawer)drawer.hidden=!drawer.hidden;return;}
+  if(action==='menu'){document.body.classList.contains('mobile-menu-open')?closeMobileMenu({restoreFocus:true}):openMobileMenu();return;}
+  if(action==='menu-close'||action==='menu-backdrop'){closeMobileMenu({restoreFocus:true});return;}
   if(action==='favorite'){
     const set=new Set(readFavorites());const id=button.dataset.id;
     if(set.has(id))set.delete(id);else set.add(id);
@@ -417,7 +463,19 @@ document.addEventListener('input',(event)=>{
   box.innerHTML=query?(found.length?found.map(p=>`<a data-link class="search-result" href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span class="search-result-info"><span class="search-result-name">${escapeHtml(p.name)}</span><small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small>${desktop?'<small class="search-result-price">Prix sur demande</small>':''}</span><span class="result-chevron" aria-hidden="true">${icon('right')}</span></a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche. Essayez un autre terme.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
 });
 
-document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeOverlay();});
+document.addEventListener('keydown',(event)=>{
+  if(event.key==='Escape'){
+    if(document.body.classList.contains('mobile-menu-open'))closeMobileMenu({restoreFocus:true});
+    else closeOverlay();
+  }
+  if(event.key==='Tab'&&document.body.classList.contains('mobile-menu-open')){
+    const drawer=document.querySelector('#mobile-drawer');
+    const items=[...drawer.querySelectorAll('a[href],button:not([disabled])')];
+    const first=items[0],last=items[items.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  }
+});
 document.addEventListener('submit',async(event)=>{
   const form=event.target.closest('[data-request-form]');if(!form)return;
   event.preventDefault();const values=new FormData(form);
