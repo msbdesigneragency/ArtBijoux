@@ -1,0 +1,102 @@
+/* Compact, square catalogue cards. The catalogue artwork itself stays untouched. */
+.catalog-page .catalog-shell {
+  padding-left: clamp(20px, 4vw, 72px);
+  padding-right: clamp(20px, 4vw, 72px);
+}
+
+.catalog-page .product-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 44px 24px;
+  padding-top: 20px;
+}
+
+.catalog-page .catalog-product-card { min-width: 0; }
+
+.catalog-page .catalog-image-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #fff;
+}
+
+.catalog-page .catalog-image-wrap .product-image-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+.catalog-page .catalog-image-wrap .product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  object-position: center;
+}
+
+.catalog-page .catalog-image-wrap .product-heart {
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+}
+
+.catalog-page .catalog-image-wrap .product-heart svg {
+  width: 21px;
+  height: 21px;
+}
+
+.catalog-page .catalog-product-card .product-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 6px 0;
+}
+
+.catalog-page .catalog-product-card .product-name {
+  min-height: 2.7em;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.catalog-page .catalog-product-card .product-price { line-height: 1.2; }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .catalog-page .product-grid { gap: 36px 18px; }
+  .catalog-page .catalog-product-card .product-name { font-size: 13px; }
+}
+
+@media (max-width: 760px) {
+  .catalog-page .catalog-shell { padding: 14px clamp(12px, 4vw, 16px) 40px; }
+
+  .catalog-page .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 12px;
+    padding-top: 14px;
+  }
+
+  .catalog-page .catalog-image-wrap .product-heart {
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .catalog-page .catalog-image-wrap .product-heart svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .catalog-page .catalog-product-card .product-meta { gap: 4px; padding: 9px 3px 0; }
+  .catalog-page .catalog-product-card .product-name { min-height: 2.7em; font-size: 12px; line-height: 1.35; }
+  .catalog-page .catalog-product-card .product-price { font-size: 16px; }
+}
