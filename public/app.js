@@ -120,14 +120,52 @@ function categoryBar(active) {
   return `<nav class="catalog-categories" aria-label="Catégories de bijoux"><a data-link class="${!active?'current':''}" href="/joaillerie">Tous les bijoux</a>${categories.map(c=>`<a data-link class="${active===c.slug?'current':''}" href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}</nav>`;
 }
 
-function catalogPage(category = '') {
+function catalogProducts(category = '') {
   const query=new URLSearchParams(location.search).get('q')||'';
   const normalizedQuery=query.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const items = (category ? products.filter(p=>p.category===category) : products).filter(p=>!normalizedQuery||`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(normalizedQuery));
-  const label = category ? (categories.find(c=>c.slug===category)?.label || 'Joaillerie') : 'Joaillerie';
-  let ordered = [...items];
+  const ordered = [...items];
   if(catalogSort==='az') ordered.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   if(catalogSort==='za') ordered.sort((a,b)=>b.name.localeCompare(a.name,'fr'));
+  return ordered;
+}
+
+function updateCatalogInPlace(path = location.pathname) {
+  const category=path==='/joaillerie'?'':path.split('/')[2]||'';
+  const ordered=catalogProducts(category);
+  const label=category?(categories.find(c=>c.slug===category)?.label||'Joaillerie'):'Joaillerie';
+  const nav=document.querySelector('.catalog-categories');
+  const grid=document.querySelector('.catalog-page .product-grid');
+  const count=document.querySelector('.catalog-toolbar em');
+  if(!nav||!grid||!count)return false;
+
+  const scrollY=window.scrollY;
+  const scrollLeft=nav.scrollLeft;
+  for(const link of nav.querySelectorAll('a[data-link]')){
+    const current=new URL(link.href,location.href).pathname===path;
+    link.classList.toggle('current',current);
+    if(current)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  const breadcrumb=document.querySelector('.catalog-page .breadcrumbs');
+  if(breadcrumb?.lastChild?.nodeType===Node.TEXT_NODE)breadcrumb.lastChild.textContent=label;
+  count.textContent=`${ordered.length} création${ordered.length===1?'':'s'}`;
+  grid.innerHTML=ordered.map((p,i)=>productCard(p,i,{catalog:true})).join('');
+  document.title='Joaillerie — Art Bijoux';
+
+  // Replacing the result cards can trigger browser scroll anchoring. Restore both
+  // positions after layout, clamping only when a shorter result list limits the page.
+  requestAnimationFrame(()=>{
+    const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+    window.scrollTo({top:Math.min(scrollY,maxScroll),behavior:'instant'});
+    nav.scrollLeft=scrollLeft;
+  });
+  return true;
+}
+
+function catalogPage(category = '') {
+  const ordered=catalogProducts(category);
+  const label = category ? (categories.find(c=>c.slug===category)?.label || 'Joaillerie') : 'Joaillerie';
   return `${header('joaillerie',false,true)}${heroBanner('/images/hero-joaillerie.png','La joaillerie.','Découvrez toutes nos créations.','catalog-hero')}<main class="catalog-page"><div class="catalog-shell"><p class="breadcrumbs"><a data-link href="/">Accueil</a><span>/</span>${label}</p>${categoryBar(category)}<div class="catalog-toolbar"><p><em>${ordered.length} création${ordered.length===1?'':'s'}</em></p><div class="toolbar-actions"><button class="filter-trigger" data-action="filter">${icon('filter')} Filtrer</button><label class="sort-control"><span>Trier par :</span><select aria-label="Trier les créations" data-sort><option value="newest" ${catalogSort==='newest'?'selected':''}>Nouveautés</option><option value="az" ${catalogSort==='az'?'selected':''}>Nom A à Z</option><option value="za" ${catalogSort==='za'?'selected':''}>Nom Z à A</option></select></label></div></div><div class="product-grid">${ordered.map((p,i)=>productCard(p,i,{catalog:true})).join('')}</div></div></main>${footer()}`;
 }
 
@@ -328,7 +366,13 @@ function attachCarousel(){
 
 document.addEventListener('click',(event)=>{
   const link=event.target.closest('a[data-link]');
-  if(link){event.preventDefault();const url=link.getAttribute('href');if(url){history.pushState({},'',url);closeOverlay();render();}return;}
+  if(link){event.preventDefault();const url=link.getAttribute('href');if(url){
+    const destination=new URL(url,location.href);
+    if(link.closest('.catalog-categories')&&destination.origin===location.origin&&/^\/joaillerie(?:\/[^/]+)?$/.test(destination.pathname)&&document.querySelector('.catalog-page')){
+      if(destination.pathname!==location.pathname||destination.search!==location.search)history.pushState({},'',destination.pathname+destination.search);
+      updateCatalogInPlace(destination.pathname);
+    }else{history.pushState({},'',url);closeOverlay();render();}
+  }return;}
   const button=event.target.closest('[data-action]');
   if(!button)return;
   const action=button.dataset.action;
@@ -357,7 +401,7 @@ document.addEventListener('click',(event)=>{
 });
 
 document.addEventListener('change',(event)=>{
-  if(event.target.matches('[data-sort]')){catalogSort=event.target.value;render();}
+  if(event.target.matches('[data-sort]')){catalogSort=event.target.value;if(document.querySelector('.catalog-page'))updateCatalogInPlace();else render();}
 });
 
 document.addEventListener('input',(event)=>{
@@ -382,5 +426,8 @@ document.addEventListener('submit',async(event)=>{
   catch{form.querySelector('.form-status').textContent='Votre demande est prête. Vous pourrez la transmettre à la boutique lors de votre visite.';}
 });
 
-window.addEventListener('popstate',render);
+window.addEventListener('popstate',()=>{
+  if(document.querySelector('.catalog-page')&&/^\/joaillerie(?:\/[^/]+)?$/.test(location.pathname))updateCatalogInPlace();
+  else render();
+});
 render();
