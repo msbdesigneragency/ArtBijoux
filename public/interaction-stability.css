@@ -1,0 +1,24 @@
+html {
+  scrollbar-gutter: stable;
+}
+
+body.overlay-open {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--overlay-scroll-offset, 0px);
+  width: auto;
+  overflow: hidden;
+}
+
+.overlay-backdrop {
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.search-panel,
+.filter-drawer {
+  overscroll-behavior: contain;
+}
+
+.save-detail.is-saved { color: #b58a28; }
+.save-detail.is-saved svg { fill: #b58a28; }
