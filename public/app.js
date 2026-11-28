@@ -41,6 +41,7 @@ const favoriteCount = () => readFavorites().length;
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
 function header(active = '', home = false, overlay = false) {
+  const savedCount = favoriteCount();
   return `<header class="site-header ${home ? 'header-home' : ''} ${overlay ? 'header-overlay' : ''}" id="site-header">
     <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
     <nav class="nav-left" aria-label="Navigation principale">
@@ -57,7 +58,7 @@ function header(active = '', home = false, overlay = false) {
       <a data-link href="/boutique" class="nav-link ${active === 'boutique' ? 'active' : ''}">Boutique</a>
       <a data-link href="/contact" class="nav-link ${active === 'contact' ? 'active' : ''}">Contact</a>
       <button class="icon-button" data-action="search" aria-label="Rechercher">${icon('search')}</button>
-      <a data-link href="/favoris" class="icon-button favorite-nav" aria-label="Favoris">${icon('heart')}<span class="favorite-count">${favoriteCount()}</span></a>
+      <a data-link href="/favoris" class="icon-button favorite-nav ${savedCount ? 'has-favorites' : ''}" aria-label="Favoris">${icon('heart')}<span class="favorite-count" aria-live="polite">${savedCount}</span></a>
     </nav>
     <div class="mobile-drawer" id="mobile-drawer" hidden>
       <a data-link href="/" class="${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a><a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a>
@@ -247,7 +248,11 @@ function updateFavoriteState(id, saved){
       button.setAttribute('aria-label',`${saved?'Retirer des':'Ajouter aux'} favoris`);
     }
   });
-  document.querySelectorAll('.favorite-count').forEach(count=>{count.textContent=String(readFavorites().length);});
+  const savedCount=readFavorites().length;
+  document.querySelectorAll('.favorite-count').forEach(count=>{
+    count.textContent=String(savedCount);
+    count.closest('.favorite-nav')?.classList.toggle('has-favorites',savedCount>0);
+  });
 }
 
 function attachCarousel(){
