@@ -10,10 +10,6 @@ body.overlay-open {
   overflow: hidden;
 }
 
-html.overlay-open {
-  overflow: hidden;
-}
-
 .overlay-backdrop {
   overscroll-behavior: contain;
   touch-action: none;

@@ -218,7 +218,6 @@ function openOverlay(kind){
   if(!document.body.classList.contains('overlay-open')){
     overlayScrollY=window.scrollY;
     document.body.style.setProperty('--overlay-scroll-offset',`-${overlayScrollY}px`);
-    document.documentElement.classList.add('overlay-open');
     document.body.classList.add('overlay-open');
   }
   backdrop.hidden=false; panel.hidden=false;
@@ -231,7 +230,6 @@ function openOverlay(kind){
 function closeOverlay(){
   const wasOpen=document.body.classList.contains('overlay-open');
   overlayRoot.querySelectorAll('.overlay-backdrop,.search-panel,.filter-drawer').forEach(el=>el.hidden=true);
-  document.documentElement.classList.remove('overlay-open');
   document.body.classList.remove('overlay-open');
   document.body.style.removeProperty('--overlay-scroll-offset');
   if(wasOpen)window.scrollTo({top:overlayScrollY,behavior:'instant'});
