@@ -1,6 +1,7 @@
 /* Desktop-only presentation refinements; mobile layout remains controlled by the existing styles. */
 .search-results-label { display: none; }
 .search-result-price { display: none !important; }
+.search-all { display: none; }
 
 @media (min-width: 901px) {
   .site-header {
@@ -140,7 +141,7 @@
   .result-chevron { display: grid; width: 16px; height: 16px; place-items: center; color: #c9a66b; }
   .result-chevron svg { display: block; width: 14px; height: 14px; max-width: 14px; max-height: 14px; stroke-width: 1.4; }
   .search-hint, .no-results { color: #777; font: italic 18px/1.4 var(--serif); }
-  .search-all { width: 100%; min-height: 52px; margin-top: 18px; color: #171717; flex: 0 0 auto; }
+  .search-all { display: inline-flex; width: 100%; min-height: 52px; margin-top: 18px; color: #171717; flex: 0 0 auto; }
 
   .filter-drawer { overflow-y: auto; }
   .filter-drawer .filter-title { margin-top: 28px; }

@@ -207,14 +207,18 @@ function cleanupCarousel(){
 }
 
 function updateOverlays(){
-  overlayRoot.innerHTML=`<div class="overlay-backdrop" data-action="close-overlays" hidden></div><section class="search-panel" role="dialog" aria-modal="true" aria-label="Recherche" hidden><div class="overlay-heading"><p class="eyebrow dark">Recherche</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><div class="search-input-wrap">${icon('search')}<input id="site-search" type="search" placeholder="Rechercher un bijou..." autocomplete="off" /></div><p class="search-results-label">Résultats</p><div class="search-results" id="search-results"></div><button class="button button-dark-outline search-all" data-action="search-all" hidden>Voir tous les résultats</button></section><aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtrer les créations" hidden><div class="overlay-heading"><p class="eyebrow dark">Filtrer</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><p class="filter-title">Catégories</p><div class="filter-options">${categories.map(c=>`<button data-action="filter-category" data-category="${c.slug}" class="filter-option ${selectedFilter===c.slug?'chosen':''}">${c.label}<span>${products.filter(p=>p.category===c.slug).length}</span></button>`).join('')}</div><button class="filter-reset" data-action="filter-reset">Réinitialiser les filtres</button><button class="button button-dark-outline filter-apply" data-action="filter-apply">Afficher les créations</button></aside>`;
+  overlayRoot.innerHTML=`<div class="overlay-backdrop" data-action="close-overlays" hidden></div><section class="search-panel" role="dialog" aria-modal="true" aria-label="Recherche" hidden><div class="overlay-heading"><p class="eyebrow dark">Recherche</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><div class="search-input-wrap">${icon('search')}<input id="site-search" type="search" placeholder="Rechercher une création…" autocomplete="off" /></div><p class="search-results-label">Résultats</p><div class="search-results" id="search-results"></div><button class="button button-dark-outline search-all" data-action="search-all" hidden>Voir tous les résultats</button></section><aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtrer les créations" hidden><div class="overlay-heading"><p class="eyebrow dark">Filtrer</p><button class="icon-button" data-action="close-overlays" aria-label="Fermer">${icon('close')}</button></div><p class="filter-title">Catégories</p><div class="filter-options">${categories.map(c=>`<button data-action="filter-category" data-category="${c.slug}" class="filter-option ${selectedFilter===c.slug?'chosen':''}">${c.label}<span>${products.filter(p=>p.category===c.slug).length}</span></button>`).join('')}</div><button class="filter-reset" data-action="filter-reset">Réinitialiser les filtres</button><button class="button button-dark-outline filter-apply" data-action="filter-apply">Afficher les créations</button></aside>`;
 }
 
 function openOverlay(kind){
   const backdrop=overlayRoot.querySelector('.overlay-backdrop');
   const panel=overlayRoot.querySelector(kind==='search'?'.search-panel':'.filter-drawer');
   backdrop.hidden=false; panel.hidden=false; document.body.classList.add('overlay-open');
-  if(kind==='search') setTimeout(()=>overlayRoot.querySelector('#site-search')?.focus(),30);
+  if(kind==='search'){
+    const field=overlayRoot.querySelector('#site-search');
+    if(field)field.placeholder=window.matchMedia('(min-width: 901px)').matches?'Rechercher un bijou...':'Rechercher une création…';
+    setTimeout(()=>field?.focus(),30);
+  }
 }
 function closeOverlay(){
   overlayRoot.querySelectorAll('.overlay-backdrop,.search-panel,.filter-drawer').forEach(el=>el.hidden=true);
@@ -329,7 +333,8 @@ document.addEventListener('input',(event)=>{
   const found=query?products.filter(p=>normalize(`${p.name} ${categories.find(c=>c.slug===p.category)?.label||''}`).includes(query)).slice(0,7):[];
   const showAll=overlayRoot.querySelector('.search-all');
   if(showAll)showAll.hidden=!query;
-  box.innerHTML=query?(found.length?found.map(p=>`<a data-link class="search-result" href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span class="search-result-info"><span class="search-result-name">${escapeHtml(p.name)}</span><small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small><small class="search-result-price">Prix sur demande</small></span><span class="result-chevron" aria-hidden="true">${icon('right')}</span></a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche. Essayez un autre terme.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
+  const desktop=window.matchMedia('(min-width: 901px)').matches;
+  box.innerHTML=query?(found.length?found.map(p=>`<a data-link class="search-result" href="${productUrl(p)}"><img src="${p.whiteImage}" alt=""/><span class="search-result-info"><span class="search-result-name">${escapeHtml(p.name)}</span><small>${categories.find(c=>c.slug===p.category)?.label||'Joaillerie'}</small>${desktop?'<small class="search-result-price">Prix sur demande</small>':''}</span><span class="result-chevron" aria-hidden="true">${icon('right')}</span></a>`).join(''):'<p class="no-results">Aucune création ne correspond à cette recherche. Essayez un autre terme.</p>'):'<p class="search-hint">Bagues, bracelets, pendentifs…</p>';
 });
 
 document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeOverlay();});
