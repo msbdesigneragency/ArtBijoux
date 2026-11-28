@@ -17,6 +17,7 @@ let carouselAnimating = false;
 let carouselQueue = [];
 let mobileMenuCloseTimer;
 let mobileMenuScrollY = 0;
+let mobileNavigationTimer;
 
 const icon = (kind) => {
   const paths = {
@@ -416,7 +417,16 @@ document.addEventListener('click',(event)=>{
     if(link.closest('.catalog-categories')&&destination.origin===location.origin&&/^\/joaillerie(?:\/[^/]+)?$/.test(destination.pathname)&&document.querySelector('.catalog-page')){
       if(destination.pathname!==location.pathname||destination.search!==location.search)history.pushState({},'',destination.pathname+destination.search);
       updateCatalogInPlace(destination.pathname);
-    }else{history.pushState({},'',url);closeMobileMenu();closeOverlay();render();}
+    }else{
+      history.pushState({},'',url);
+      const selectingMobileRoute=Boolean(link.closest('#mobile-drawer'));
+      closeMobileMenu();closeOverlay();
+      if(selectingMobileRoute){
+        clearTimeout(mobileNavigationTimer);
+        const transitionDelay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:300;
+        mobileNavigationTimer=setTimeout(()=>{mobileNavigationTimer=undefined;render();},transitionDelay);
+      }else render();
+    }
   }return;}
   const button=event.target.closest('[data-action]');
   if(!button)return;
@@ -485,6 +495,7 @@ document.addEventListener('submit',async(event)=>{
 });
 
 window.addEventListener('popstate',()=>{
+  clearTimeout(mobileNavigationTimer);
   if(document.querySelector('.catalog-page')&&/^\/joaillerie(?:\/[^/]+)?$/.test(location.pathname))updateCatalogInPlace();
   else render();
 });
