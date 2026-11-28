@@ -10,6 +10,8 @@ let carouselTimer;
 let carouselIndex = 3;
 let carouselPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let carouselHoverPaused = false;
+let carouselAbortController = null;
+let carouselResizeObserver = null;
 
 const icon = (kind) => {
   const paths = {
@@ -39,7 +41,8 @@ function header(active = '', home = false) {
   return `<header class="site-header ${home ? 'header-home' : ''}" id="site-header">
     <button class="icon-button mobile-menu" data-action="menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
     <nav class="nav-left" aria-label="Navigation principale">
-      <a data-link href="/collections" class="nav-link ${active === 'collections' ? 'active' : ''}">Collections</a>
+      <a data-link href="/" class="nav-link ${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a>
+      <a data-link href="/collections" class="nav-link ${active === 'collections' ? 'active' : ''}" ${active === 'collections' ? 'aria-current="page"' : ''}>Collections</a>
       <div class="nav-dropdown"><a data-link href="/joaillerie" class="nav-link ${active === 'joaillerie' ? 'active' : ''}">Joaillerie</a>
         <div class="dropdown-panel">${categories.map((c) => `<a data-link href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}</div>
       </div>
@@ -47,14 +50,16 @@ function header(active = '', home = false) {
     </nav>
     <a data-link href="/" class="brand-mark" aria-label="Art Bijoux, accueil"><img src="/images/art-bijoux-logo.png" alt="Art Bijoux" /></a>
     <nav class="nav-right" aria-label="Liens rapides">
+      <a data-link href="/sur-mesure" class="nav-link ${active === 'sur-mesure' ? 'active' : ''}" ${active === 'sur-mesure' ? 'aria-current="page"' : ''}>Sur-mesure</a>
       <a data-link href="/boutique" class="nav-link ${active === 'boutique' ? 'active' : ''}">Boutique</a>
+      <a data-link href="/contact" class="nav-link ${active === 'contact' ? 'active' : ''}">Contact</a>
       <button class="icon-button" data-action="search" aria-label="Rechercher">${icon('search')}</button>
       <a data-link href="/favoris" class="icon-button favorite-nav" aria-label="Favoris">${icon('heart')}<span class="favorite-count">${favoriteCount()}</span></a>
     </nav>
     <div class="mobile-drawer" id="mobile-drawer" hidden>
-      <a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a>
+      <a data-link href="/" class="${active === 'home' ? 'active' : ''}" ${active === 'home' ? 'aria-current="page"' : ''}>Accueil</a><a data-link href="/collections">Collections</a><a data-link href="/joaillerie">Joaillerie</a>
       ${categories.map((c) => `<a data-link href="${hrefCategory(c.slug)}">${c.label}</a>`).join('')}
-      <a data-link href="/la-maison">La Maison</a><a data-link href="/boutique">Boutique</a><a data-link href="/sur-mesure">Sur mesure</a><a data-link href="/contact">Contact</a>
+      <a data-link href="/la-maison">La Maison</a><a data-link href="/sur-mesure">Sur-mesure</a><a data-link href="/boutique">Boutique</a><a data-link href="/contact">Contact</a>
     </div>
   </header>`;
 }
@@ -74,7 +79,7 @@ function productCard(p, index = 0, options = {}) {
   const imageAlt = options.image === 'velvet' ? `${p.name} sur velours bleu nuit` : `${p.name} sur fond blanc`;
   return `<article class="product-card" data-product="${p.id}" style="--card-index:${index}">
     <a data-link href="${productUrl(p)}" class="product-image-link" aria-label="Découvrir ${escapeHtml(p.name)}">
-      <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="lazy" width="1200" height="1200" />
+      <img class="product-image" src="${image}" alt="${escapeHtml(imageAlt)}" loading="${options.eager ? 'eager' : 'lazy'}" width="1200" height="1200" />
     </a>
     ${options.showFavorite === false ? '' : `<button class="product-heart ${saved ? 'is-saved' : ''}" data-action="favorite" data-id="${p.id}" aria-label="${saved ? 'Retirer des' : 'Ajouter aux'} favoris" aria-pressed="${saved}">${icon('heart')}</button>`}
     <a data-link class="product-meta" href="${productUrl(p)}"><span class="product-name">${escapeHtml(p.name)}</span>${options.showPrice === false ? '' : '<span class="product-price">Prix sur demande</span>'}</a>
@@ -88,14 +93,14 @@ function heroBanner(image, title, subtitle = '', className = '') {
 function homePage() {
   const selected = ['parure-fil-dor','bague-halo-rectangulaire','bracelet-clou','bracelet-chaine-sculptee','bague-double-pavee','creoles-cannelees'].map(findProduct).filter(Boolean);
   const collectionProducts = ['bague-halo-rectangulaire','bracelet-clou','pendentif-medaille','creoles-cannelees','parure-fil-dor'].map(findProduct).filter(Boolean);
-  return `${header('', true)}<main>
+  return `${header('home', true)}<main>
     <section class="home-hero" style="--hero-image:url('/images/hero-home.png')">
       <div class="hero-wash"></div><div class="hero-copy"><p class="eyebrow">Joaillerie à Casablanca · Depuis 1990</p><h1>Le précieux,<br />autrement.</h1><a data-link class="button button-outline" href="/collections">Découvrir les collections</a></div>
       <a data-link class="hero-secondary" href="/joaillerie">La sélection Art Bijoux ${icon('arrow')}</a>
     </section>
     <section class="intro-section section-ivory"><div class="intro-copy"><p class="eyebrow dark">Art Bijoux <span class="eyebrow-line"></span></p><h2>Des pièces qui traversent le temps.</h2><p>Haute joaillerie, savoir-faire d’exception et beauté intemporelle. Des créations pensées pour aujourd’hui, imaginées pour toujours.</p><i class="gold-rule"></i></div><div class="intro-images"><a data-link href="/joaillerie"><img src="${selected[2]?.velvetImage}" alt="Bracelet Art Bijoux sur velours bleu" loading="lazy" /></a><a data-link href="/joaillerie"><img src="${selected[1]?.velvetImage}" alt="Bague Art Bijoux sur velours bleu" loading="lazy" /></a></div></section>
     <section class="home-collections section-navy"><div class="section-heading light"><p class="eyebrow">Nos collections</p><i class="gold-rule"></i></div><div class="collection-row">${collectionProducts.map((p) => `<a data-link class="collection-tile" href="${hrefCategory(p.category)}"><img src="${p.velvetImage}" alt="${escapeHtml(p.name)}" loading="lazy" /><span>${categories.find((c)=>c.slug===p.category)?.label || 'Parures'}</span><i class="gold-rule"></i></a>`).join('')}</div></section>
-    <section class="selection-section section-ivory"><div class="section-heading dark"><p class="eyebrow">Sélection Art Bijoux</p><i class="gold-rule"></i><h2>Nos créations emblématiques.</h2></div><div class="carousel" id="home-carousel" data-carousel><div class="carousel-window"><div class="carousel-track">${[...selected.slice(-3), ...selected, ...selected.slice(0,3)].map((p,i)=>productCard(p,i,{image:'velvet',showPrice:false,showFavorite:false})).join('')}</div></div><div class="carousel-controls"><button class="icon-button" data-action="carousel-prev" aria-label="Créations précédentes">${icon('left')}</button><button class="carousel-pause" data-action="carousel-pause" aria-label="Mettre le carrousel en pause">Pause</button><button class="icon-button" data-action="carousel-next" aria-label="Créations suivantes">${icon('right')}</button></div></div><a data-link href="/joaillerie" class="button button-dark-outline">Voir toutes les créations</a></section>
+    <section class="selection-section section-ivory"><div class="section-heading dark"><p class="eyebrow">Sélection Art Bijoux</p><i class="gold-rule"></i><h2>Nos créations emblématiques.</h2></div><div class="carousel" id="home-carousel" data-carousel role="region" aria-roledescription="carrousel" aria-label="Nos créations emblématiques"><div class="carousel-window"><div class="carousel-track">${[...selected.slice(-3), ...selected, ...selected.slice(0,3)].map((p,i)=>productCard(p,i,{image:'velvet',showPrice:false,showFavorite:false,eager:true})).join('')}</div></div><div class="carousel-controls"><button class="icon-button" data-action="carousel-prev" aria-label="Créations précédentes">${icon('left')}</button><button class="carousel-pause" data-action="carousel-pause" aria-pressed="${carouselPaused}" aria-label="${carouselPaused?'Relancer':'Mettre en pause'} le carrousel">${carouselPaused?'Lecture':'Pause'}</button><button class="icon-button" data-action="carousel-next" aria-label="Créations suivantes">${icon('right')}</button></div></div><a data-link href="/joaillerie" class="button button-dark-outline">Voir toutes les créations</a></section>
     <section class="campaign-section" style="--hero-image:url('/images/campaign-box.png')"><div class="campaign-overlay"></div><div class="campaign-copy"><p class="eyebrow">Campagne</p><i class="gold-rule"></i><h2>L’art du<br />rayonnement.</h2><p>Une vision de la joaillerie où l’élégance révèle la personnalité, avec justesse et singularité.</p></div></section>
     <section class="heritage-section section-ivory"><div><h2>Depuis 1990.</h2><p>Une maison marocaine de haute joaillerie, portée par la passion du beau et l’attention au détail.</p></div><div class="heritage-store"><p class="eyebrow dark">Notre boutique</p><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><a data-link href="/boutique" class="text-link">Découvrir la boutique ${icon('arrow')}</a></div></section>
   </main>${footer()}`;
@@ -140,11 +145,11 @@ function boutiquePage(){
 }
 
 function requestPage(){
-  return simplePage('Le sur-mesure.','Une création pensée avec vous.',`<section class="editorial-block request-intro"><p class="eyebrow dark">Sur mesure</p><h2>Une pièce singulière.</h2><p>Partagez votre idée avec la Maison. Préparez votre demande ci-dessous, puis copiez-la pour la transmettre à Art Bijoux lors d’une visite en boutique.</p></section><form class="request-form" data-request-form><label>Votre nom<input name="name" autocomplete="name" required /></label><label>Votre adresse e-mail<input type="email" name="email" autocomplete="email" required /></label><label>Votre projet<textarea name="message" rows="5" required placeholder="Décrivez votre idée…"></textarea></label><button class="button button-dark-outline" type="submit">Préparer ma demande</button><p class="form-status" aria-live="polite"></p></form>`);
+  return simplePage('Le sur-mesure.','Une création pensée avec vous.',`<section class="editorial-block request-intro"><p class="eyebrow dark">Sur mesure</p><h2>Une pièce singulière.</h2><p>Partagez votre idée avec la Maison. Préparez votre demande ci-dessous, puis copiez-la pour la transmettre à Art Bijoux lors d’une visite en boutique.</p></section><form class="request-form" data-request-form><label>Votre nom<input name="name" autocomplete="name" required /></label><label>Votre adresse e-mail<input type="email" name="email" autocomplete="email" required /></label><label>Votre projet<textarea name="message" rows="5" required placeholder="Décrivez votre idée…"></textarea></label><button class="button button-dark-outline" type="submit">Préparer ma demande</button><p class="form-status" aria-live="polite"></p></form>`,'sur-mesure');
 }
 
 function contactPage(){
-  return simplePage('Contact.','La Maison Art Bijoux, Casablanca.',`<section class="editorial-block"><p class="eyebrow dark">Nous rencontrer</p><h2>Parlons de votre projet.</h2><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><p>Pour toute question concernant une création, rendez-vous à la boutique Art Bijoux. Les informations de contact à distance ne sont pas publiées ici.</p><a data-link class="button button-dark-outline" href="/boutique">Voir la boutique</a></section>`);
+  return simplePage('Contact.','La Maison Art Bijoux, Casablanca.',`<section class="editorial-block"><p class="eyebrow dark">Nous rencontrer</p><h2>Parlons de votre projet.</h2><address>46 Rue Ibn Nafisse,<br />Maârif, Casablanca</address><p>Pour toute question concernant une création, rendez-vous à la boutique Art Bijoux. Les informations de contact à distance ne sont pas publiées ici.</p><a data-link class="button button-dark-outline" href="/boutique">Voir la boutique</a></section>`,'contact');
 }
 
 function favoritesPage(){
@@ -177,11 +182,22 @@ function updateDocument(path){
 }
 
 function render(){
+  cleanupCarousel();
   const path=location.pathname;
   app.innerHTML=pageForPath(path);
   updateDocument(path);
   updateOverlays();
   attachCarousel();
+}
+
+function cleanupCarousel(){
+  clearInterval(carouselTimer);
+  carouselTimer=undefined;
+  carouselAbortController?.abort();
+  carouselAbortController=null;
+  carouselResizeObserver?.disconnect();
+  carouselResizeObserver=null;
+  carouselHoverPaused=false;
 }
 
 function updateOverlays(){
@@ -200,38 +216,57 @@ function closeOverlay(){
 }
 
 function attachCarousel(){
+  cleanupCarousel();
   const root=document.querySelector('[data-carousel]');
   if(!root) return;
+  carouselAbortController?.abort();
+  carouselAbortController=new AbortController();
+  const {signal}=carouselAbortController;
   carouselHoverPaused=false;
   const track=root.querySelector('.carousel-track');
   const cloneCount=3;
   const originalCount=track.children.length-cloneCount*2;
-  const move=()=>{
-    if(!track.children[0]) return;
+  carouselIndex=cloneCount;
+  const move=(animate=true)=>{
+    if(!track.children[0]||originalCount<1) return;
+    if(!animate) track.style.transition='none';
     const first=track.children[0];
     const gap=parseFloat(getComputedStyle(track).columnGap)||0;
     const step=first.getBoundingClientRect().width+gap;
     track.style.transform=`translate3d(${-carouselIndex*step}px,0,0)`;
+    if(!animate){void track.offsetHeight;track.style.removeProperty('transition');}
   };
-  requestAnimationFrame(move);
-  track.addEventListener('transitionend',()=>{
-    if(carouselIndex>=originalCount+cloneCount){carouselIndex=cloneCount;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
-    if(carouselIndex<3){carouselIndex=originalCount+2;track.style.transition='none';move();requestAnimationFrame(()=>requestAnimationFrame(()=>track.style.transition=''));}
-  });
-  const nudge=(delta)=>{carouselIndex+=delta;move();};
-  root.querySelector('[data-action="carousel-prev"]')?.addEventListener('click',()=>nudge(-1));
-  root.querySelector('[data-action="carousel-next"]')?.addEventListener('click',()=>nudge(1));
+  const normalize=(nextIndex)=>{carouselIndex=nextIndex;move(false);};
+  move(false);
+  track.addEventListener('transitionend',(event)=>{
+    if(event.target!==track||event.propertyName!=='transform')return;
+    if(carouselIndex>=originalCount+cloneCount)normalize(carouselIndex-originalCount);
+    else if(carouselIndex<cloneCount)normalize(carouselIndex+originalCount);
+  },{signal});
+  const nudge=(delta)=>{
+    let next=carouselIndex+delta;
+    if(next<cloneCount){carouselIndex+=originalCount;move(false);}
+    else if(next>=originalCount+cloneCount){carouselIndex-=originalCount;move(false);}
+    carouselIndex+=delta;
+    move(true);
+  };
+  root.querySelector('[data-action="carousel-prev"]')?.addEventListener('click',()=>nudge(-1),{signal});
+  root.querySelector('[data-action="carousel-next"]')?.addEventListener('click',()=>nudge(1),{signal});
   const pause=root.querySelector('[data-action="carousel-pause"]');
-  pause?.addEventListener('click',()=>{carouselPaused=!carouselPaused;updatePauseLabel();});
-  root.addEventListener('mouseenter',()=>{carouselHoverPaused=true;});
-  root.addEventListener('mouseleave',()=>{carouselHoverPaused=false;});
-  let x=0;
-  root.addEventListener('touchstart',(e)=>{x=e.changedTouches[0].clientX;},{passive:true});
-  root.addEventListener('touchend',(e)=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>38)nudge(dx<0?1:-1);},{passive:true});
-  window.addEventListener('resize',move,{passive:true});
-  const updatePauseLabel=()=>{if(pause){pause.textContent=carouselPaused?'Lecture':'Pause';pause.setAttribute('aria-label',carouselPaused?'Relancer le carrousel':'Mettre le carrousel en pause');}};
-  clearInterval(carouselTimer);
-  carouselTimer=setInterval(()=>{if(!carouselPaused&&!carouselHoverPaused){carouselIndex++;move();}},5200);
+  const updatePauseLabel=()=>{if(pause){pause.textContent=carouselPaused?'Lecture':'Pause';pause.setAttribute('aria-label',carouselPaused?'Relancer le carrousel':'Mettre le carrousel en pause');pause.setAttribute('aria-pressed',String(carouselPaused));}};
+  pause?.addEventListener('click',()=>{carouselPaused=!carouselPaused;updatePauseLabel();},{signal});
+  root.querySelectorAll('.product-image-link').forEach((image)=>{
+    image.addEventListener('pointerenter',(event)=>{if(event.pointerType==='mouse')carouselHoverPaused=true;},{signal});
+    image.addEventListener('pointerleave',(event)=>{if(event.pointerType==='mouse')carouselHoverPaused=false;},{signal});
+  });
+  let touchStartX=0;
+  root.addEventListener('touchstart',(event)=>{touchStartX=event.changedTouches[0].clientX;},{passive:true,signal});
+  root.addEventListener('touchend',(event)=>{const dx=event.changedTouches[0].clientX-touchStartX;if(Math.abs(dx)>38){event.preventDefault();nudge(dx<0?1:-1);}},{passive:false,signal});
+  carouselResizeObserver?.disconnect();
+  carouselResizeObserver=new ResizeObserver(()=>move(false));
+  carouselResizeObserver.observe(root);
+  carouselResizeObserver.observe(track.children[cloneCount]);
+  carouselTimer=setInterval(()=>{if(!carouselPaused&&!carouselHoverPaused)nudge(1);},4000);
 }
 
 document.addEventListener('click',(event)=>{
