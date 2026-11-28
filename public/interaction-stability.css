@@ -38,9 +38,9 @@ body.overlay-open {
   }
 
   .site-header:not(.header-home):not(.header-overlay) .brand-mark img {
-    width: 104px;
-    height: 104px;
-    max-height: 104px;
+    width: 120px;
+    height: 120px;
+    max-height: 120px;
     object-fit: contain;
   }
 }
