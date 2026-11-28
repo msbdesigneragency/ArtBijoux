@@ -91,7 +91,22 @@
   }
 
   .mobile-drawer:not([hidden]) {
+    position: fixed;
+    z-index: 1001;
+    inset: max(12px, env(safe-area-inset-top)) 12px auto;
+    width: auto;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + 12px) - env(safe-area-inset-bottom));
     display: flex;
+    gap: 12px;
+    overflow: auto;
+    padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+    background: rgba(5, 13, 27, .97);
+    border: 1px solid rgba(226, 179, 66, .2);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .34);
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 360ms cubic-bezier(.22, 1, .36, 1), transform 360ms cubic-bezier(.22, 1, .36, 1);
   }
 
   .mobile-drawer.is-open {
